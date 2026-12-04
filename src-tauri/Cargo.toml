@@ -44,7 +44,7 @@ screencapturekit = { version = "12.0.0", features = ["macos_13_0"] }
 
 # Per-app capture needs WASAPI process loopback, which cpal does not expose.
 [target.'cfg(windows)'.dependencies]
-wasapi = "0.27"
+wasapi = "0.28"
 # Friendly app names from the executables' version info.
 windows = { version = "0.62", features = ["Win32_Storage_FileSystem"] }
 
