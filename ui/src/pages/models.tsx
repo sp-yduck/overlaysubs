@@ -289,14 +289,11 @@ function ModelRow({
   const have = snapshot.downloaded.includes(current.id)
   const p = progress[current.id]
 
-  const deviceOptions = React.useMemo(() => {
-    const list = [
-      { value: "auto", label: t("run_auto") },
-      ...(snapshot.gpu_build ? [{ value: "gpu", label: t("run_gpu") }] : []),
-      { value: "cpu", label: t("run_cpu") },
-    ]
-    return list
-  }, [snapshot.gpu_build, t])
+  const deviceOptions = [
+    { value: "auto", label: t("run_auto") },
+    ...(snapshot.gpu_build ? [{ value: "gpu", label: t("run_gpu") }] : []),
+    { value: "cpu", label: t("run_cpu") },
+  ]
 
   return (
     <>

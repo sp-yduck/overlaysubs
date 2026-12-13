@@ -3,6 +3,7 @@ import {
   OVERLAY_LIMITS as LIMITS,
   overlayConfig as normalize,
 } from "../../shared/overlay-config.js"
+export { SPEAKER_COLORS } from "../../shared/overlay-config.js"
 import type { OverlayConfig } from "./types"
 
 /** The stock appearance, as the overlay itself defines it. */

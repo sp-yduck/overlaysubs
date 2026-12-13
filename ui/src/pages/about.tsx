@@ -27,6 +27,13 @@ export function AboutPage() {
     setLog(await invoke("read_log").catch(() => ""))
     setLogLoaded(true)
   }, [])
+  // The newest lines are at the end: show them when the log loads or the section opens.
+  const logView = React.useCallback(
+    (el: HTMLPreElement | null) => {
+      if (el && log) el.scrollTop = el.scrollHeight
+    },
+    [log],
+  )
 
   React.useEffect(() => {
     void loadTerms()
@@ -111,10 +118,14 @@ export function AboutPage() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(log)
-                    toast(t("copied"))
-                  }}
+                  onClick={() =>
+                    void run("log-copy", async () => {
+                      const text = await invoke("read_log")
+                      setLog(text)
+                      await navigator.clipboard.writeText(text)
+                      toast(t("copied"))
+                    })
+                  }
                 >
                   <Copy className="size-3.5" />
                   {t("copy")}
@@ -143,7 +154,9 @@ export function AboutPage() {
                 </Button>
               </div>
             </div>
-            <pre className="page-scroll my-3 max-h-72 overflow-auto rounded-lg bg-muted/50 p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+            <pre
+              ref={logView}
+              className="page-scroll my-3 max-h-72 overflow-auto rounded-lg bg-muted/50 p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
               {logLoaded && !log ? t("log_empty") : log || "…"}
             </pre>
           </Disclosure>

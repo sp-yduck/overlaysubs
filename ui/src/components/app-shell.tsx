@@ -5,7 +5,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { UI_LANGS } from "@/lib/i18n"
-import { prettyHotkey, setupState } from "@/lib/setup"
+import { ariaHotkey, prettyHotkey, setupState } from "@/lib/setup"
 import { cn } from "@/lib/utils"
 import { useStore, type Page } from "@/app/store"
 import { TranslatePage } from "@/pages/translate"
@@ -130,7 +130,7 @@ export function AppShell() {
                   <Button
                     variant={running ? "destructive" : "default"}
                     disabled={!ready || startBusy}
-                    aria-keyshortcuts="Control+Shift+T"
+                    aria-keyshortcuts={ariaHotkey(snapshot.settings.hotkey) || undefined}
                     className="h-9 w-full justify-center gap-2 px-4 text-[13px] font-semibold"
                     onClick={() => void run("toggle", () => invoke(running ? "stop" : "start"))}
                   >

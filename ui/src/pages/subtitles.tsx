@@ -375,6 +375,9 @@ function OverlayPreview() {
                 borderRadius: 8,
                 padding: "4px 14px",
                 maxWidth: "100%",
+                // Both lines take the font and shadow from the caption, as on the overlay.
+                fontFamily: cfg.font,
+                textShadow: "0 1px 3px #000",
               }}
             >
               {cfg.showSource && (
@@ -383,7 +386,6 @@ function OverlayPreview() {
                     color: cfg.srcColor,
                     fontSize: cfg.srcSize,
                     lineHeight: cfg.lineHeight,
-                    textShadow: "0 1px 3px rgb(0 0 0 / 0.6)",
                   }}
                 >
                   {l.src}
@@ -392,11 +394,9 @@ function OverlayPreview() {
               <span
                 style={{
                   color: cfg.color,
-                  fontFamily: cfg.font,
                   fontSize: cfg.fontSize,
                   fontWeight: cfg.fontWeight,
                   lineHeight: cfg.lineHeight,
-                  textShadow: "0 1px 3px rgb(0 0 0 / 0.6)",
                 }}
               >
                 {l.tr}

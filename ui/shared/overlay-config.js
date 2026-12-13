@@ -3,6 +3,10 @@
 // here are one source of truth: saved settings are merged over them, which also fills in options
 // added by a later version.
 
+/** Speaker colors (diarize builds), by color slot in order of first appearance: light blue, orange, green, pink,
+ *  lavender, then white. No red, for color-blind viewers. */
+export const SPEAKER_COLORS = ["#7fd0ff", "#ffc86b", "#9ee69e", "#f0a6f0", "#c3b1ff", "#ffffff"];
+
 /** The appearance the overlay ships with: the same look as versions before these options existed. */
 export const OVERLAY_DEFAULTS = {
   // The faint tint that shows where the subtitle area is, so the overlay can be found without

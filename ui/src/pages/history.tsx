@@ -7,9 +7,8 @@ import { PageHeader } from "@/components/page-header"
 import { useStore } from "@/app/store"
 import { invoke } from "@/lib/bridge"
 import { clock } from "@/lib/format"
-import { cn } from "@/lib/utils"
 import { save as saveDialog } from "@tauri-apps/plugin-dialog"
-import { speakerColor } from "@/pages/translate"
+import { SpeakerMark } from "@/pages/translate"
 
 export function HistoryPage() {
   const { i18n, history, snapshot, run, toast } = useStore()
@@ -23,8 +22,7 @@ export function HistoryPage() {
       })
       if (!path) return
       await invoke("export_history", { path, format, withSource: snapshot.settings.overlay.showSource ?? true })
-      toast(t("exported"))
-      toast(t("output_note"), "warn")
+      toast(`${t("exported")} ${t("output_note")}`, "warn")
     })
 
   return (
@@ -109,7 +107,10 @@ function HistoryList() {
             </span>
             <div className="min-w-0">
               <p className="text-[12.5px] leading-snug text-muted-foreground">{e.source}</p>
-              <p className={cn("mt-0.5 text-[13.5px] leading-snug", speakerColor(e.speaker))}>{e.translation}</p>
+              <p className="mt-0.5 text-[13.5px] leading-snug">
+                <SpeakerMark speaker={e.speaker} />
+                {e.translation}
+              </p>
             </div>
           </li>
         ))}

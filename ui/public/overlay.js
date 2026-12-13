@@ -1,7 +1,7 @@
 // The same page is the desktop overlay (inside Tauri) and a streaming app's browser source, where the app's
 // local server sends the same events over SSE and there is no window to drag, scroll or click through.
 import { I18N, detectUiLang } from "../shared/i18n.js";
-import { overlayConfig } from "../shared/overlay-config.js";
+import { SPEAKER_COLORS, overlayConfig } from "../shared/overlay-config.js";
 
 const tauri = window.__TAURI__;
 const sse = tauri ? null : new EventSource("/events");
@@ -83,11 +83,12 @@ function apply(settings) {
   restoreAnchor(anchor);
 }
 
-/** Speaker colors: the caption gets spk-N from its color slot (see overlay.html); the session hands out free slots. */
-const speakerClass = (c) => (c.color == null ? "" : ` spk-${c.color % 6}`);
-
-const captionHtml = (c) =>
-  `<div class="cap ${c.stage}${speakerClass(c)}"${c.id == null ? "" : ` data-id="${c.id}"`}>${cfg.showSource ? `<span class="src">${esc(c.source)}</span>` : ""}<span class="tr">${esc(c.translation)}</span></div>`;
+const captionHtml = (c) => {
+  // Speaker colors: the caption takes the color of its slot; the session hands out free slots.
+  const spk = c.color == null ? null : SPEAKER_COLORS[c.color % SPEAKER_COLORS.length];
+  const attrs = (spk ? ` style="--spk: ${spk}"` : "") + (c.id == null ? "" : ` data-id="${c.id}"`);
+  return `<div class="cap ${c.stage}${spk ? " spk" : ""}"${attrs}>${cfg.showSource ? `<span class="src">${esc(c.source)}</span>` : ""}<span class="tr">${esc(c.translation)}</span></div>`;
+};
 
 /** Two sample captions so the "lines" setting is previewed too (real captions take priority). */
 function previewHtml() {

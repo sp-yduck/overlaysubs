@@ -8,7 +8,8 @@ import { InlineSelect, TextArea, Toggle } from "@/components/controls"
 import { useStore } from "@/app/store"
 import { setupState } from "@/lib/setup"
 import { SOURCE_LANGS, TARGET_ONLY_LANGS } from "@/lib/i18n"
-import { clock } from "@/lib/format"
+import { clock, fill, parseGlossary } from "@/lib/format"
+import { SPEAKER_COLORS } from "@/lib/overlay"
 import { cn } from "@/lib/utils"
 import type { Entry, SourceKind } from "@/lib/types"
 
@@ -25,7 +26,7 @@ const AUTO = "__auto"
 const shortLabel = (label: string) => label.split(/\s*[（(]/)[0]
 
 export function TranslatePage() {
-  const { i18n, snapshot, commit, history, apps, refreshApps } = useStore()
+  const { i18n, snapshot, commit, history, apps, refreshApps, toast } = useStore()
   const { t } = i18n
   const s = snapshot.settings
   const { ready } = setupState(snapshot)
@@ -125,8 +126,10 @@ export function TranslatePage() {
               })}
             </div>
 
-            <div className="mt-4 flex items-center gap-2.5">
-              <span className="text-[12.5px] text-muted-foreground">{t("device")}</span>
+            <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-2">
+              <span className="text-[12.5px] text-muted-foreground">
+                {s.source.kind === "app" ? t("app") : t("device")}
+              </span>
               {s.source.kind === "app" ? (
                 <InlineSelect
                   ariaLabel={t("app")}
@@ -137,10 +140,10 @@ export function TranslatePage() {
                     if (open) void refreshApps()
                   }}
                   options={deviceOptions}
-                  className="min-w-0 flex-1"
+                  className="w-full min-w-0"
                 />
               ) : macSystem ? (
-                <Badge variant="secondary" className="font-normal">
+                <Badge variant="secondary" className="justify-self-start font-normal">
                   {t("system")}
                 </Badge>
               ) : (
@@ -149,9 +152,17 @@ export function TranslatePage() {
                   value={s.source.device ?? AUTO}
                   onChange={(v) => void commit((d) => (d.source.device = v === AUTO ? null : v))}
                   options={[{ value: AUTO, label: t("default_dev") }, ...deviceOptions]}
-                  className="min-w-0 flex-1"
+                  className="w-full min-w-0"
                 />
               )}
+              <span className="text-[12.5px] text-muted-foreground">{t("src_lang")}</span>
+              <InlineSelect
+                ariaLabel={t("src_lang")}
+                value={s.session.source_lang ?? AUTO}
+                onChange={(v) => void commit((d) => (d.session.source_lang = v === AUTO ? null : v))}
+                options={[{ value: AUTO, label: t("auto") }, ...langOptions]}
+                className="w-full min-w-0"
+              />
             </div>
 
             {sourceNote && (
@@ -180,27 +191,15 @@ export function TranslatePage() {
               options={targetOptions}
               className="mt-2.5 h-10 w-full max-w-none justify-between px-3 text-[15px] font-semibold"
             />
-            <div className="mt-4 space-y-2.5">
-              <div>
-                <p className="text-[12px] text-muted-foreground">{t("src_lang")}</p>
-                <InlineSelect
-                  ariaLabel={t("src_lang")}
-                  value={s.session.source_lang ?? AUTO}
-                  onChange={(v) => void commit((d) => (d.session.source_lang = v === AUTO ? null : v))}
-                  options={[{ value: AUTO, label: t("auto") }, ...langOptions]}
-                  className="mt-1 w-full max-w-none"
-                />
-              </div>
-              <div>
-                <p className="text-[12px] text-muted-foreground">{t("alt_lang")}</p>
-                <InlineSelect
-                  ariaLabel={t("alt_lang")}
-                  value={s.session.alt_target_lang}
-                  onChange={(v) => void commit((d) => (d.session.alt_target_lang = v))}
-                  options={targetOptions}
-                  className="mt-1 w-full max-w-none"
-                />
-              </div>
+            <div className="mt-4">
+              <p className="text-[12px] text-muted-foreground">{t("alt_lang")}</p>
+              <InlineSelect
+                ariaLabel={t("alt_lang")}
+                value={s.session.alt_target_lang}
+                onChange={(v) => void commit((d) => (d.session.alt_target_lang = v))}
+                options={targetOptions}
+                className="mt-1 w-full max-w-none"
+              />
             </div>
           </div>
         </div>
@@ -254,19 +253,16 @@ export function TranslatePage() {
               />
               <div className="py-3.5">
                 <label htmlFor="glossary" className="text-[13.5px] font-medium">
-                  {t("glossary")}
+                  {shortLabel(t("glossary"))}
                 </label>
                 <p className="mt-0.5 mb-2 text-[12.5px] text-muted-foreground">{t("glossary_hint")}</p>
                 <GlossarySetting
                   value={(s.session.glossary ?? []).map(([a, b]) => `${a}=${b}`).join("\n")}
-                  onCommit={(text) =>
-                    void commit((d) => {
-                      d.session.glossary = text
-                        .split("\n")
-                        .map((line) => line.split("=").map((x) => x.trim()))
-                        .filter((p): p is [string, string] => p.length === 2 && !!p[0] && !!p[1])
-                    })
-                  }
+                  onCommit={(text) => {
+                    const { pairs, skipped } = parseGlossary(text)
+                    if (skipped) toast(fill(t("glossary_skipped"), { n: skipped }), "warn")
+                    void commit((d) => (d.session.glossary = pairs))
+                  }}
                 />
               </div>
           </div>
@@ -330,12 +326,14 @@ function TextSetting({
 function GlossarySetting({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
   const { i18n } = useStore()
   const [draft, setDraft] = React.useState(value)
-  React.useEffect(() => setDraft(value), [value])
+  // Keep what was typed when it is what got saved, so the lines that could not be saved stay there to fix.
+  React.useEffect(() => {
+    setDraft((d) => (parseGlossary(d).pairs.map(([a, b]) => `${a}=${b}`).join("\n") === value ? d : value))
+  }, [value])
   return (
     <TextArea
-      ariaLabel={i18n.t("glossary")}
+      ariaLabel={shortLabel(i18n.t("glossary"))}
       value={draft}
-      placeholder="OverlaySubs=オーバーレイサブス"
       onChange={setDraft}
       onBlur={() => draft !== value && onCommit(draft)}
     />
@@ -367,7 +365,10 @@ function RecentSubtitles({ entries }: { entries: Entry[] }) {
             </span>
             <div className="min-w-0">
               <p className="text-[12.5px] leading-snug text-muted-foreground">{e.source}</p>
-              <p className={cn("mt-0.5 text-[13.5px] leading-snug", speakerColor(e.speaker))}>{e.translation}</p>
+              <p className="mt-0.5 text-[13.5px] leading-snug">
+                <SpeakerMark speaker={e.speaker} />
+                {e.translation}
+              </p>
             </div>
           </li>
         ))}
@@ -376,9 +377,18 @@ function RecentSubtitles({ entries }: { entries: Entry[] }) {
   )
 }
 
-/** Speaker colours mirror the overlay's palette, in order of first appearance. */
-export function speakerColor(speaker?: number): string {
-  if (speaker == null) return ""
-  const palette = ["text-sky-500", "text-amber-500", "text-emerald-500", "text-fuchsia-500", "text-violet-500"]
-  return palette[speaker % palette.length]
+/** The speaker as exported text names them ("A", "B", …), on their overlay color. */
+export function SpeakerMark({ speaker }: { speaker?: number }) {
+  if (speaker == null) return null
+  const round = Math.floor(speaker / 26)
+  return (
+    <span
+      className="mr-1.5 inline-block rounded px-1 align-[1px] text-[12px] leading-4 font-semibold text-black ring-1 ring-black/15 ring-inset"
+      // shortcut: history keeps the speaker, not the overlay's color slot; the two differ only after speakers merge
+      // or more than six talk, so record the slot in history if that matters.
+      style={{ backgroundColor: SPEAKER_COLORS[speaker % SPEAKER_COLORS.length] }}
+    >
+      {String.fromCharCode(65 + (speaker % 26)) + (round ? round : "")}
+    </span>
+  )
 }
