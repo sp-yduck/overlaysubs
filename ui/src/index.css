@@ -38,63 +38,64 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* Warm neutrals: the UI is a quiet frame around the subtitles, so the grays lean a few degrees
-   toward the caption paper instead of reading as a blue-gray system default. */
+/* The colors of the window before the rebuild (style.css on main until #100): cool grays and a
+   blue accent. shadcn's extra surfaces (secondary, muted, accent) take the old sidebar gray in light
+   and the old border gray in dark, the nearest old colors that still read against a card. */
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.985 0.003 85);
-  --foreground: oklch(0.21 0.006 70);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.006 70);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.006 70);
-  --primary: oklch(0.24 0.008 70);
-  --primary-foreground: oklch(0.99 0.002 85);
-  --secondary: oklch(0.965 0.004 82);
-  --secondary-foreground: oklch(0.28 0.008 70);
-  --muted: oklch(0.965 0.004 82);
-  --muted-foreground: oklch(0.52 0.012 72);
-  --accent: oklch(0.955 0.005 82);
-  --accent-foreground: oklch(0.24 0.008 70);
-  --destructive: oklch(0.577 0.19 27);
-  --border: oklch(0.905 0.005 80);
-  --input: oklch(0.885 0.005 80);
-  --ring: oklch(0.62 0.012 72);
-  --live: oklch(0.58 0.2 25);
-  --success: oklch(0.55 0.13 150);
-  --warning: oklch(0.66 0.14 70);
-  --sidebar: oklch(0.972 0.004 84);
-  --sidebar-foreground: oklch(0.24 0.008 70);
-  --sidebar-accent: oklch(0.935 0.006 82);
-  --sidebar-border: oklch(0.9 0.005 80);
+  --background: #f6f7f9;
+  --foreground: #1b1f27;
+  --card: #ffffff;
+  --card-foreground: #1b1f27;
+  --popover: #ffffff;
+  --popover-foreground: #1b1f27;
+  --primary: #2f7de1;
+  --primary-foreground: #ffffff;
+  --secondary: #eceff3;
+  --secondary-foreground: #1b1f27;
+  --muted: #eceff3;
+  --muted-foreground: #6b7280;
+  --accent: #eceff3;
+  --accent-foreground: #1b1f27;
+  --destructive: #d64545;
+  --border: #dde1e7;
+  --input: #dde1e7;
+  --ring: #2f7de1;
+  --live: #d64545;
+  --success: #1f9d55;
+  --warning: #d98b0b;
+  --sidebar: #eceff3;
+  --sidebar-foreground: #1b1f27;
+  --sidebar-accent: #ffffff;
+  --sidebar-border: #dde1e7;
 }
 
 .dark {
-  --background: oklch(0.165 0.006 70);
-  --foreground: oklch(0.95 0.003 85);
-  --card: oklch(0.205 0.007 70);
-  --card-foreground: oklch(0.95 0.003 85);
-  --popover: oklch(0.215 0.007 70);
-  --popover-foreground: oklch(0.95 0.003 85);
-  --primary: oklch(0.93 0.004 85);
-  --primary-foreground: oklch(0.19 0.006 70);
-  --secondary: oklch(0.26 0.008 70);
-  --secondary-foreground: oklch(0.95 0.003 85);
-  --muted: oklch(0.255 0.007 70);
-  --muted-foreground: oklch(0.72 0.01 78);
-  --accent: oklch(0.27 0.008 70);
-  --accent-foreground: oklch(0.97 0.003 85);
-  --destructive: oklch(0.66 0.18 25);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.6 0.012 75);
-  --live: oklch(0.66 0.19 25);
-  --success: oklch(0.7 0.13 152);
-  --warning: oklch(0.76 0.14 75);
-  --sidebar: oklch(0.185 0.006 70);
-  --sidebar-foreground: oklch(0.93 0.003 85);
-  --sidebar-accent: oklch(0.245 0.008 70);
-  --sidebar-border: oklch(1 0 0 / 9%);
+  --background: #14171d;
+  --foreground: #e8eaee;
+  --card: #1d222b;
+  --card-foreground: #e8eaee;
+  --popover: #1d222b;
+  --popover-foreground: #e8eaee;
+  --primary: #2f7de1;
+  --primary-foreground: #ffffff;
+  --secondary: #2c333f;
+  --secondary-foreground: #e8eaee;
+  --muted: #2c333f;
+  --muted-foreground: #9aa3b2;
+  --accent: #2c333f;
+  --accent-foreground: #e8eaee;
+  --destructive: #d64545;
+  --border: #2c333f;
+  --input: #2c333f;
+  --ring: #2f7de1;
+  --live: #d64545;
+  --success: #1f9d55;
+  --warning: #d98b0b;
+  --sidebar: #181c23;
+  --sidebar-foreground: #e8eaee;
+  --sidebar-accent: #1d222b;
+  --sidebar-border: #2c333f;
 }
 
 @layer base {

@@ -51,7 +51,7 @@ export function AppShell() {
 
   return (
     <div className="flex h-full overflow-hidden">
-      <aside className="flex w-[13.5rem] shrink-0 flex-col border-r border-border/80 bg-card/30">
+      <aside className="flex w-[13.5rem] shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
         <div className="flex items-center gap-2.5 px-4 pt-5 pb-7">
           <img src={appIcon} alt="" aria-hidden className="size-7 shrink-0" />
           <div className="min-w-0">
@@ -78,8 +78,8 @@ export function AppShell() {
                   "relative flex h-9 items-center gap-2.5 rounded-md px-3 text-[13px] whitespace-nowrap transition-colors",
                   "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                   active
-                    ? "bg-accent font-medium text-foreground"
-                    : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                    ? "bg-sidebar-accent font-medium text-primary"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent",
                   active &&
                     "before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary",
                 )}

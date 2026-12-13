@@ -25,9 +25,22 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
+          // The old window's toasts: the text color as background, red for errors, orange for warnings.
+          "--normal-bg": "var(--foreground)",
+          "--normal-text": "var(--background)",
+          "--normal-border": "var(--foreground)",
+          "--success-bg": "var(--foreground)",
+          "--success-text": "var(--background)",
+          "--success-border": "var(--foreground)",
+          "--info-bg": "var(--foreground)",
+          "--info-text": "var(--background)",
+          "--info-border": "var(--foreground)",
+          "--error-bg": "var(--destructive)",
+          "--error-text": "#fff",
+          "--error-border": "var(--destructive)",
+          "--warning-bg": "var(--warning)",
+          "--warning-text": "#fff",
+          "--warning-border": "var(--warning)",
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }

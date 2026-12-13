@@ -26,7 +26,7 @@ export function UpdateBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="flex items-center gap-3 border-b border-border/70 bg-accent/50 px-5 py-2.5"
+      className="flex items-center gap-3 border-b border-primary/45 bg-primary/10 px-5 py-2.5"
     >
       <Download className="size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
