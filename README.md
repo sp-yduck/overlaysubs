@@ -14,7 +14,7 @@ A desktop app that transcribes and translates any audio playing on your PC in re
 
 ## Screenshots
 
-**Settings** — translation options, languages and recent subtitles.
+**Settings** — audio input, languages, translation tuning and the hotkey.
 [![Settings screen](docs/images/ui-settings.png)](docs/images/ui-settings.png)
 
 **Model setup** — on first run the app detects your hardware, picks a tier and downloads the matching models.
