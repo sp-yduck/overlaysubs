@@ -180,4 +180,4 @@ scripts/bench.sh clips/ target/bench/<commit>.json   # 作業ブランチで実�
 - 改定後のライセンスでは、翻訳した字幕の公開にクレジット表示は必須ではありません。書籍・論文その他これらに類する長文の公表物では、PLaMo を翻訳に利用した旨を明示してください。字幕データをデータセット等として配布する場合は、そのデータで学習したモデルに本ライセンスが適用される旨を明示してください。
 - 配信や動画の字幕を公開する場合は、元コンテンツの著作権にも注意してください。
 - Whisper モデル（MIT）と Silero VAD（MIT）は、それぞれのライセンスに従います。
-- 同梱している whisper.cpp / llama.cpp / ggml（MIT）と Windows 版の Vulkan ローダー `vulkan-1.dll`（Apache-2.0）などのサードパーティライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) にまとめています。
+- 同梱している whisper.cpp / llama.cpp / ggml（MIT）、Windows 版の Vulkan ローダー `vulkan-1.dll`（Apache-2.0）、設定画面の JavaScript ライブラリ（React、Radix UI など）などのサードパーティライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) にまとめています。

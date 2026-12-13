@@ -180,4 +180,4 @@ Pushing a `v*` tag makes the release workflow build the bundles and publish them
 - The revised license does not require attribution when you publish translated subtitles. For books, papers and similar long-form publications, state that PLaMo was used for translation; if you distribute subtitle data (for example as a dataset), state that the license applies to any model trained on it.
 - If you publish subtitles for streams or videos, mind the copyright of the source content.
 - Whisper models (MIT) and Silero VAD (MIT) follow their own licenses.
-- Third-party licenses for the bundled whisper.cpp / llama.cpp / ggml (MIT) and the Windows Vulkan loader `vulkan-1.dll` (Apache-2.0) are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Third-party licenses for the bundled whisper.cpp / llama.cpp / ggml (MIT), the Windows Vulkan loader `vulkan-1.dll` (Apache-2.0) and the JavaScript libraries in the settings window (React, Radix UI and others) are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
