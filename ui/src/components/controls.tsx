@@ -42,6 +42,8 @@ export function InlineSelect<T extends string>({
         aria-label={ariaLabel}
         className={cn(
           "h-8 min-w-[9rem] max-w-[17rem] justify-between gap-2 rounded-md border-border/70 bg-card px-2.5 text-[13px] shadow-none hover:bg-accent/60",
+          // A value that does not fit ends in "…" rather than being cut off mid-word.
+          "*:data-[slot=select-value]:block *:data-[slot=select-value]:truncate",
           className,
         )}
       >

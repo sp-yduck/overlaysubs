@@ -56,7 +56,7 @@ export function AppShell() {
           <img src={appIcon} alt="" aria-hidden className="size-7 shrink-0" />
           <div className="min-w-0">
             <div className="truncate text-[13.5px] leading-none font-semibold tracking-[-0.02em]">OverlaySubs</div>
-            <div className="mt-1.5 truncate text-[12px] leading-none font-medium tracking-[0.04em] text-muted-foreground uppercase">
+            <div className="mt-1.5 truncate text-[12px] leading-none font-medium text-muted-foreground">
               {t("brand_tagline")}
             </div>
           </div>

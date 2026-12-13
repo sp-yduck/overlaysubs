@@ -300,30 +300,33 @@ function ModelRow({
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-b border-border/60 py-3.5 last:border-b-0">
         <div className="flex min-w-0 items-center gap-2">
           <span className="w-32 shrink-0 text-[13px] font-medium">{label}</span>
-          <InlineSelect
-            ariaLabel={label}
-            value={current.id}
-            onChange={(id) => void commit((d) => (d.selection![selectionKey] = id))}
-            options={models.map((m) => ({
-              value: m.id,
-              label: `${m.label} · ${formatBytes(m.size)}${snapshot.downloaded.includes(m.id) ? " ✓" : ""}`,
-            }))}
-            className="max-w-[19rem]"
-          />
-          {deviceKey && (
+          {/* In a narrow window the run-on select moves under the model rather than squeezing it. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <InlineSelect
-              ariaLabel={t("run_on")}
-              value={snapshot.settings[deviceKey]}
-              onChange={(v) => void commit((d) => (d[deviceKey] = v as typeof d.asr_device))}
-              options={deviceOptions}
-              className="min-w-0 max-w-[7.5rem]"
+              ariaLabel={label}
+              value={current.id}
+              onChange={(id) => void commit((d) => (d.selection![selectionKey] = id))}
+              options={models.map((m) => ({
+                value: m.id,
+                label: `${m.label} · ${formatBytes(m.size)}${snapshot.downloaded.includes(m.id) ? " ✓" : ""}`,
+              }))}
+              className="max-w-[24rem]"
             />
-          )}
-          {kind === "vad" && (
-            <Badge variant="outline" className="hidden font-normal text-muted-foreground sm:inline-flex">
-              CPU
-            </Badge>
-          )}
+            {deviceKey && (
+              <InlineSelect
+                ariaLabel={t("run_on")}
+                value={snapshot.settings[deviceKey]}
+                onChange={(v) => void commit((d) => (d[deviceKey] = v as typeof d.asr_device))}
+                options={deviceOptions}
+                className="min-w-0 max-w-[7.5rem] shrink-0"
+              />
+            )}
+            {kind === "vad" && (
+              <Badge variant="outline" className="hidden font-normal text-muted-foreground sm:inline-flex">
+                CPU
+              </Badge>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-2">
