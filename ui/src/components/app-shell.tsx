@@ -56,7 +56,7 @@ export function AppShell() {
           <img src={appIcon} alt="" aria-hidden className="size-7 shrink-0" />
           <div className="min-w-0">
             <div className="truncate text-[13.5px] leading-none font-semibold tracking-[-0.02em]">OverlaySubs</div>
-            <div className="mt-1.5 truncate text-[10px] leading-none font-medium tracking-[0.07em] text-muted-foreground uppercase">
+            <div className="mt-1.5 truncate text-[12px] leading-none font-medium tracking-[0.04em] text-muted-foreground uppercase">
               {t("brand_tagline")}
             </div>
           </div>
@@ -151,7 +151,7 @@ export function AppShell() {
               </TooltipContent>
             </Tooltip>
 
-            <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <div className="mt-2.5 flex items-center justify-between gap-2 text-[12px] text-muted-foreground">
               {running ? (
                 <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                   <span className="relative flex size-1.5">

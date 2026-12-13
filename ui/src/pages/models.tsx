@@ -202,7 +202,7 @@ export function ModelsPage() {
       <Section>
         <Disclosure title={t("models_dir")} summary={snapshot.models_dir}>
           <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <p className="max-w-[44ch] text-[11.5px] leading-relaxed text-muted-foreground">{t("models_dir_hint")}</p>
+            <p className="max-w-[44ch] text-[12px] leading-relaxed text-muted-foreground">{t("models_dir_hint")}</p>
             <Button
               size="sm"
               variant="outline"
@@ -232,7 +232,7 @@ function StepBadge({ n, state, label }: { n: number; state: "done" | "current" |
     <div className={cn("flex items-center gap-2", state === "locked" && "opacity-45")}>
       <span
         className={cn(
-          "grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
+          "grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold",
           state === "done" && "bg-success/15 text-success",
           state === "current" && "bg-primary text-primary-foreground",
           state === "locked" && "bg-muted text-muted-foreground",
@@ -349,7 +349,7 @@ function ModelRow({
           ) : p ? (
             <div className="flex w-44 items-center gap-2">
               <Progress value={Math.floor((100 * p.done) / p.total)} className="h-1.5" />
-              <span className="w-8 text-right font-mono text-[11px] tabular-nums text-muted-foreground">
+              <span className="w-8 text-right font-mono text-[12px] tabular-nums text-muted-foreground">
                 {Math.floor((100 * p.done) / p.total)}%
               </span>
             </div>

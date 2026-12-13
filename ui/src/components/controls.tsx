@@ -166,7 +166,7 @@ export function ColorField({
           className="absolute inset-0 cursor-pointer opacity-0"
         />
       </label>
-      <span className="font-mono text-[11.5px] tracking-tight text-muted-foreground uppercase">{value}</span>
+      <span className="font-mono text-[12px] tracking-tight text-muted-foreground uppercase">{value}</span>
     </div>
   )
 }
@@ -226,11 +226,11 @@ export function TextArea({
 export function CopyValue({ value, copyLabel, onCopy }: { value: string; copyLabel: string; onCopy: () => void }) {
   return (
     <div className="flex max-w-full items-center gap-1.5">
-      <code className="truncate rounded-md bg-muted px-2 py-1 font-mono text-[11.5px] text-muted-foreground">{value}</code>
+      <code className="truncate rounded-md bg-muted px-2 py-1 font-mono text-[12px] text-muted-foreground">{value}</code>
       <button
         type="button"
         onClick={onCopy}
-        className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <Copy className="size-3" />
         {copyLabel}

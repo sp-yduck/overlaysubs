@@ -88,7 +88,7 @@ export function TranslatePage() {
       <div className="mb-10 overflow-hidden rounded-2xl border border-border/80 bg-card">
         <div className="grid sm:grid-cols-[1.15fr_3.75rem_1fr]">
           <div className="px-5 py-5">
-            <p className="text-[10.5px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            <p className="text-[12px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
               {t("input")}
             </p>
             <div
@@ -155,7 +155,7 @@ export function TranslatePage() {
             </div>
 
             {sourceNote && (
-              <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground/80">{sourceNote}</p>
+              <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground/80">{sourceNote}</p>
             )}
           </div>
 
@@ -170,7 +170,7 @@ export function TranslatePage() {
           </div>
 
           <div className="border-t border-border/60 px-5 py-5 sm:border-t-0">
-            <p className="text-[10.5px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            <p className="text-[12px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
               {t("tgt_lang")}
             </p>
             <InlineSelect
@@ -182,7 +182,7 @@ export function TranslatePage() {
             />
             <div className="mt-4 space-y-2.5">
               <div>
-                <p className="text-[11.5px] text-muted-foreground">{t("src_lang")}</p>
+                <p className="text-[12px] text-muted-foreground">{t("src_lang")}</p>
                 <InlineSelect
                   ariaLabel={t("src_lang")}
                   value={s.session.source_lang ?? AUTO}
@@ -192,7 +192,7 @@ export function TranslatePage() {
                 />
               </div>
               <div>
-                <p className="text-[11.5px] text-muted-foreground">{t("alt_lang")}</p>
+                <p className="text-[12px] text-muted-foreground">{t("alt_lang")}</p>
                 <InlineSelect
                   ariaLabel={t("alt_lang")}
                   value={s.session.alt_target_lang}
@@ -206,7 +206,7 @@ export function TranslatePage() {
         </div>
 
         {snapshot.running && (
-          <p className="border-t border-border/60 px-5 py-2.5 text-[11.5px] text-muted-foreground">
+          <p className="border-t border-border/60 px-5 py-2.5 text-[12px] text-muted-foreground">
             {t("input_restart_note")}
           </p>
         )}
@@ -362,7 +362,7 @@ function RecentSubtitles({ entries }: { entries: Entry[] }) {
       <ol className="divide-y divide-border/60">
         {entries.map((e, i) => (
           <li key={`${e.start_ms}-${i}`} className="flex gap-4 py-3">
-            <span className="w-9 shrink-0 pt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground/70">
+            <span className="w-9 shrink-0 pt-0.5 font-mono text-[12px] tabular-nums text-muted-foreground/70">
               {clock(e.start_ms)}
             </span>
             <div className="min-w-0">

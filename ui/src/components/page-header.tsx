@@ -58,7 +58,7 @@ export function Section({
         <div className="mb-3 flex items-end justify-between gap-4">
           <div>
             {title && (
-              <h2 className="text-[10.5px] font-semibold tracking-[0.1em] text-muted-foreground uppercase">{title}</h2>
+              <h2 className="text-[12px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">{title}</h2>
             )}
             {description && <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{description}</p>}
           </div>
@@ -100,7 +100,7 @@ export function Disclosure({
             <span className="flex min-w-0 items-center gap-3">
               <span className="text-[13.5px] font-medium">{title}</span>
               {summary && (
-                <span className="min-w-0 truncate font-mono text-[11.5px] tracking-tight text-muted-foreground/80">
+                <span className="min-w-0 truncate font-mono text-[12px] tracking-tight text-muted-foreground/80">
                   {summary}
                 </span>
               )}

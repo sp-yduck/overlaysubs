@@ -347,10 +347,10 @@ function OverlayPreview() {
   return (
     <div className="overflow-hidden rounded-xl border border-border/80">
       <div className="flex items-center justify-between border-b border-border/60 bg-card px-4 py-2">
-        <span className="text-[11px] font-semibold tracking-[0.09em] text-muted-foreground uppercase">
+        <span className="text-[12px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
           {t("preview_title")}
         </span>
-        <span className="font-mono text-[11px] tabular-nums text-muted-foreground/70">
+        <span className="font-mono text-[12px] tabular-nums text-muted-foreground/70">
           {cfg.lines} × {cfg.fontSize}px
         </span>
       </div>

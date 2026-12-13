@@ -41,7 +41,7 @@ export function AboutPage() {
         title={t("about")}
         description={t("about_intro")}
         badge={
-          <Badge variant="outline" className="font-mono text-[11px] font-normal">
+          <Badge variant="outline" className="font-mono text-[12px] font-normal">
             {t("version")} {APP_VERSION}
           </Badge>
         }
@@ -106,7 +106,7 @@ export function AboutPage() {
         <div className="space-y-2">
           <Disclosure title={t("logs")}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 py-2.5">
-              <p className="max-w-[52ch] text-[11.5px] leading-relaxed text-muted-foreground">{t("logs_intro")}</p>
+              <p className="max-w-[52ch] text-[12px] leading-relaxed text-muted-foreground">{t("logs_intro")}</p>
               <div className="flex shrink-0 items-center gap-1">
                 <Button
                   size="sm"
@@ -143,7 +143,7 @@ export function AboutPage() {
                 </Button>
               </div>
             </div>
-            <pre className="page-scroll my-3 max-h-72 overflow-auto rounded-lg bg-muted/50 p-4 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+            <pre className="page-scroll my-3 max-h-72 overflow-auto rounded-lg bg-muted/50 p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
               {logLoaded && !log ? t("log_empty") : log || "…"}
             </pre>
           </Disclosure>

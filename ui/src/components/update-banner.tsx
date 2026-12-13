@@ -37,7 +37,7 @@ export function UpdateBanner() {
         {downloading && (
           <div className="mt-1.5 flex items-center gap-2.5">
             <Progress value={pct} className="h-1 max-w-56" />
-            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{pct}%</span>
+            <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{pct}%</span>
           </div>
         )}
       </div>
