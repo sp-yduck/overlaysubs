@@ -575,7 +575,8 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
                 for job in batch.into_iter().enumerate().filter(|(i, j)| !j.is_draft() || *i == n - 1).map(|(_, j)| j) {
                     let g = engines.read().unwrap();
                     let Some(e) = g.as_ref() else { return };
-                    if let Err(err) = tr.run(&cfg, job, &mut *e.mt.lock().unwrap(), &mut show) {
+                    let mut mt = e.mt.lock().unwrap();
+                    if let Err(err) = tr.run(&cfg, job, &mut *mt, &mut show) {
                         report(&app, err);
                     }
                 }
