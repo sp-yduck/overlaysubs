@@ -382,6 +382,7 @@ function OverlayPreview() {
             >
               {cfg.showSource && (
                 <span
+                  lang={t("preview_src_lang")}
                   style={{
                     color: cfg.srcColor,
                     fontSize: cfg.srcSize,

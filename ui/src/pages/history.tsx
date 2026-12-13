@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header"
 import { useStore } from "@/app/store"
 import { invoke } from "@/lib/bridge"
 import { clock } from "@/lib/format"
+import { translationLang } from "@/lib/i18n"
 import { save as saveDialog } from "@tauri-apps/plugin-dialog"
 import { SpeakerMark } from "@/pages/translate"
 
@@ -78,7 +79,8 @@ export function HistoryPage() {
 const PAGE_SIZE = 80
 
 function HistoryList() {
-  const { history } = useStore()
+  const { history, snapshot } = useStore()
+  const session = snapshot.settings.session
   const [limit, setLimit] = React.useState(PAGE_SIZE)
   const rows = React.useMemo(() => history.slice(-limit).reverse(), [history, limit])
   const hasMore = history.length > rows.length
@@ -106,8 +108,10 @@ function HistoryList() {
               {clock(e.start_ms)}
             </span>
             <div className="min-w-0">
-              <p className="text-[12.5px] leading-snug text-muted-foreground">{e.source}</p>
-              <p className="mt-0.5 text-[13.5px] leading-snug">
+              <p lang={e.lang || undefined} className="text-[12.5px] leading-snug text-muted-foreground">
+                {e.source}
+              </p>
+              <p lang={translationLang(e.lang, session)} className="mt-0.5 text-[13.5px] leading-snug">
                 <SpeakerMark speaker={e.speaker} />
                 {e.translation}
               </p>

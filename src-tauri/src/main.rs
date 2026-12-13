@@ -175,9 +175,11 @@ const SOURCE_FILES: &[browser_source::File] = &[
 ];
 
 /// Starts, moves or stops the browser source server to match the settings, and sends it the appearance.
-/// Only the overlay's own settings leave the app: the rest (folders, glossary) is not its business.
+/// Only what the overlay draws with leaves the app: its settings, and the target languages so each line can be
+/// tagged with its language. The rest (folders, glossary) is not its business.
 fn sync_browser_source(st: &App, s: &Settings) -> Result<(), String> {
-    st.source_hub.set_settings(serde_json::json!({ "overlay": s.overlay, "ui_lang": s.ui_lang }).to_string());
+    let session = serde_json::json!({ "target_lang": s.session.target_lang, "alt_target_lang": s.session.alt_target_lang });
+    st.source_hub.set_settings(serde_json::json!({ "overlay": s.overlay, "ui_lang": s.ui_lang, "session": session }).to_string());
     let mut server = st.source_server.lock().unwrap();
     if !s.browser_source {
         *server = None;

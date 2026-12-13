@@ -7,7 +7,7 @@ import { SettingRow, SettingsCard } from "@/components/settings-field"
 import { InlineSelect, TextArea, Toggle } from "@/components/controls"
 import { useStore } from "@/app/store"
 import { setupState } from "@/lib/setup"
-import { SOURCE_LANGS, TARGET_ONLY_LANGS } from "@/lib/i18n"
+import { SOURCE_LANGS, TARGET_ONLY_LANGS, translationLang } from "@/lib/i18n"
 import { clock, fill, parseGlossary } from "@/lib/format"
 import { SPEAKER_COLORS } from "@/lib/overlay"
 import { cn } from "@/lib/utils"
@@ -341,7 +341,9 @@ function GlossarySetting({ value, onCommit }: { value: string; onCommit: (v: str
 }
 
 function RecentSubtitles({ entries }: { entries: Entry[] }) {
-  const { t } = useStore().i18n
+  const { i18n, snapshot } = useStore()
+  const { t } = i18n
+  const session = snapshot.settings.session
   if (!entries.length) {
     return (
       <Empty className="border border-dashed border-border/80 bg-card/40 py-10">
@@ -364,8 +366,10 @@ function RecentSubtitles({ entries }: { entries: Entry[] }) {
               {clock(e.start_ms)}
             </span>
             <div className="min-w-0">
-              <p className="text-[12.5px] leading-snug text-muted-foreground">{e.source}</p>
-              <p className="mt-0.5 text-[13.5px] leading-snug">
+              <p lang={e.lang || undefined} className="text-[12.5px] leading-snug text-muted-foreground">
+                {e.source}
+              </p>
+              <p lang={translationLang(e.lang, session)} className="mt-0.5 text-[13.5px] leading-snug">
                 <SpeakerMark speaker={e.speaker} />
                 {e.translation}
               </p>

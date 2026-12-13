@@ -51,7 +51,7 @@ export const I18N = {
     overlay_preview_note: "翻訳を停止しているあいだ、この画面を開くとオーバーレイを表示してサンプル字幕を出します。文字サイズ・色・背景などの変更を、その場で確認できます。",
     drag_hint: "ここをドラッグして字幕を移動できます（位置は次回も保たれます）",
     reset_position: "字幕の位置を元に戻す", position_reset: "字幕を既定の位置に戻しました",
-    preview_src_1: "This is a preview of the subtitles.", preview_tr_1: "字幕はこのように表示されます。",
+    preview_src_1: "This is a preview of the subtitles.", preview_tr_1: "字幕はこのように表示されます。", preview_src_lang: "en",
     preview_src_2: "Changes apply instantly.", preview_tr_2: "設定の変更はすぐに反映されます。",
     history: "履歴", export_txt: "テキストで保存", export_srt: "SRTで保存", exported: "保存しました",
     output_note: "公開・配布する場合は PLaMo コミュニティライセンス（2026年11月9日改定）に従ってください。字幕データをデータセット等として配布する場合は、そのデータで学習したモデルに本ライセンスが適用される旨を明示してください。元コンテンツの著作権にもご注意ください。",
@@ -178,7 +178,7 @@ export const I18N = {
     overlay_preview_note: "While translation is stopped, opening this page shows the overlay with a sample subtitle, so you can check colors, text size, background and the like as you change them.",
     drag_hint: "Drag here to move the subtitles (the position is kept next time)",
     reset_position: "Reset subtitle position", position_reset: "Subtitles moved back to the default position",
-    preview_src_1: "字幕のプレビューです", preview_tr_1: "This is how your subtitles will look.",
+    preview_src_1: "字幕のプレビューです", preview_tr_1: "This is how your subtitles will look.", preview_src_lang: "ja",
     preview_src_2: "設定の変更はすぐに反映されます", preview_tr_2: "Changes apply to the overlay instantly.",
     history: "History", export_txt: "Save as text", export_srt: "Save as SRT", exported: "Saved",
     output_note: "If you publish or distribute this, follow the PLaMo Community License (revised November 9, 2026). If you distribute subtitle data (for example as a dataset), state that the license applies to any model trained on it. Mind the copyright of the source content too.",
@@ -306,7 +306,7 @@ export const I18N = {
     overlay_preview_note: "停止翻譯時打開這一頁，會顯示疊加字幕與範例字幕。調整文字大小、顏色、背景等設定時，可以當場確認效果。",
     drag_hint: "拖曳這裡可以移動字幕（下次啟動會保留位置）",
     reset_position: "恢復字幕預設位置", position_reset: "字幕已回到預設位置",
-    preview_src_1: "This is a preview of the subtitles.", preview_tr_1: "字幕會像這樣顯示。",
+    preview_src_1: "This is a preview of the subtitles.", preview_tr_1: "字幕會像這樣顯示。", preview_src_lang: "en",
     preview_src_2: "Changes apply instantly.", preview_tr_2: "設定的變更會立即套用。",
     history: "紀錄", export_txt: "存成文字檔", export_srt: "存成 SRT", exported: "已儲存",
     output_note: "公開或散布時，請遵守 PLaMo Community License（2026 年 11 月 9 日修訂）。散布字幕資料集時，請註明該授權條款適用於以該資料訓練的模型。也請留意原始內容的著作權。",
@@ -433,7 +433,7 @@ export const I18N = {
     overlay_preview_note: "停止翻译时打开此页面，会显示悬浮字幕和示例字幕。调整字号、颜色、背景等设置时，可以实时查看效果。",
     drag_hint: "拖动这里可以移动字幕（下次启动会保留位置）",
     reset_position: "恢复字幕默认位置", position_reset: "字幕已回到默认位置",
-    preview_src_1: "This is a preview of the subtitles.", preview_tr_1: "字幕会像这样显示。",
+    preview_src_1: "This is a preview of the subtitles.", preview_tr_1: "字幕会像这样显示。", preview_src_lang: "en",
     preview_src_2: "Changes apply instantly.", preview_tr_2: "设置的更改会立即生效。",
     history: "历史记录", export_txt: "保存为文本", export_srt: "保存为 SRT", exported: "已保存",
     output_note: "公开或分发时，请遵守 PLaMo Community License（2026 年 11 月 9 日修订）。分发字幕数据集时，请注明该许可证适用于以该数据训练的模型，并注意原始内容的版权。",
@@ -530,3 +530,13 @@ export const LANGS = { en: "English", ja: "日本語", ko: "한국어", zh: "中
 // PLaMo 3 Translate has no plain "zh" target, only Simplified ("zh-hans") and Traditional ("zh-hant").
 // The input-language list keeps "zh" because Whisper only knows that code.
 export const TARGET_LANGS = Object.fromEntries(Object.entries(LANGS).flatMap(([k, v]) => (k === "zh" ? [["zh-hant", "中文（繁體）"], ["zh-hans", "中文（简体）"]] : [[k, v]])));
+
+/** The language a caption is translated into, by the session's rule (`translate` in crates/core/src/session.rs):
+ *  the target, or the fallback when the speech is already in the target's language. Text tagged with its
+ *  language gets that language's glyphs, so Japanese kanji are not drawn from a Chinese font.
+ *  shortcut: it reads the current settings, so history recorded under other targets is tagged with today's;
+ *  carry the language on each caption if that matters. */
+export function translationLang(lang, { target_lang, alt_target_lang }) {
+  const base = (code) => code.split("-")[0];
+  return base(lang) === base(target_lang) ? alt_target_lang : target_lang;
+}

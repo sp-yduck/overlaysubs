@@ -1,4 +1,4 @@
-import { I18N, LANGS, TARGET_LANGS, detectUiLang, PLAMO_LICENSE_URLS } from "../../shared/i18n.js"
+import { I18N, LANGS, TARGET_LANGS, detectUiLang, translationLang, PLAMO_LICENSE_URLS } from "../../shared/i18n.js"
 
 export type UiLang = "en" | "ja" | "zh-hant" | "zh-hans"
 
@@ -21,7 +21,7 @@ export const UI_LANGS: { value: UiLang; label: string }[] = [
 export const SOURCE_LANGS = LANGS as Record<string, string>
 export const TARGET_ONLY_LANGS = TARGET_LANGS as Record<string, string>
 
-export { detectUiLang, PLAMO_LICENSE_URLS }
+export { detectUiLang, translationLang, PLAMO_LICENSE_URLS }
 
 export function translator(lang: string | undefined): I18n {
   const resolved = (lang && STRINGS[lang] ? lang : "en") as UiLang
