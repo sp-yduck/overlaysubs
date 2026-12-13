@@ -76,7 +76,7 @@ export function AboutPage() {
               Built with PLaMo
             </Badge>
           </SettingRow>
-          <SettingRow label="whisper.cpp · Silero VAD" description="MIT / Apache-2.0">
+          <SettingRow label="whisper.cpp · Silero VAD" description="MIT">
             <span />
           </SettingRow>
         </SettingsCard>

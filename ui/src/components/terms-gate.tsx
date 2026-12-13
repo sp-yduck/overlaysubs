@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/controls"
@@ -46,6 +47,13 @@ export function TermsGate() {
           <div className="min-w-0">
             <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.02em]">{t("terms_title")}</h1>
             <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-muted-foreground">{t("terms_intro")}</p>
+            {/* The PLaMo Community License asks for this credit and a link to the license wherever the model is offered. */}
+            <p className="mt-2 max-w-[52ch] text-[12px] leading-relaxed text-muted-foreground [&_a]:underline [&_a]:underline-offset-2 [&_a]:hover:text-foreground">
+              <Badge variant="secondary" className="mr-1.5 align-[1px] font-normal">
+                Built with PLaMo
+              </Badge>
+              <span dangerouslySetInnerHTML={{ __html: t("about_plamo_license") }} />
+            </p>
           </div>
           <Segmented
             ariaLabel={t("language")}

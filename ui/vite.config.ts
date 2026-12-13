@@ -67,8 +67,8 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
-    // The webview is a current Chromium; keep the bundle predictable for the local asset protocol.
-    target: "chrome110",
+    // WebView2 on Windows; WKWebView on macOS 13+, whose oldest is Safari 16.0 (no class static blocks).
+    target: ["chrome110", "safari16"],
     rollupOptions: {
       output: {
         entryFileNames: "assets/[name]-[hash].js",
