@@ -24,7 +24,7 @@ Do not translate functional data or legal texts: the terms of use (`licenses/`),
 
 - **Rust stable** (edition 2021). Install it with `rustup`.
 - **Git**. On Windows, run `git config --global core.longpaths true` (the llama.cpp submodule paths exceed Windows' MAX_PATH).
-- **Node.js 20 or later**. It builds the settings window (`ui/`) and runs the Tauri CLI through `npx`.
+- **Node.js 22.12 or later**. It builds the settings window (`ui/`) and runs the Tauri CLI through `npx`. Install the window's packages once with `npm ci --prefix ui`.
 - The first build compiles whisper.cpp and llama.cpp (ggml) from C/C++, which takes **10–20 minutes** and grows `target/` to several GB. Incremental builds after that take seconds to a few tens of seconds.
 
 ### Windows
@@ -51,11 +51,14 @@ Not a distribution target (development builds may work but are unsupported). For
 
 ## Tests
 
-Core tests that need no network (these are what CI runs on pull requests).
+Core tests that need no network, and the settings window's tests (these are what CI runs on pull requests; CI also builds the window).
 
 ```bash
 cargo test -p overlaysubs-core
+npm test                           # settings window (ui/)
 ```
+
+Everything below that compiles the `overlaysubs` crate (its tests, the end-to-end test, `cargo build`) embeds the built settings window from `ui/dist`, so run `npm run build` once first; `scripts/bench.sh` does it for you.
 
 `overlaysubs-core` covers tier selection, model definitions, PFML3 prompts, utterance segmentation, sessions, and SRT export.
 
@@ -81,7 +84,7 @@ cargo build -p overlaysubs         # check that it compiles
 
 ## Build and run
 
-During development the fastest way to start is Tauri's dev mode. Add GPU features as needed.
+During development the fastest way to start is Tauri's dev mode. Add GPU features as needed. It builds the settings window once when it starts, so restart it after you change `ui/src`; for the window alone, `npm run dev` previews it in a browser against a mock of the app.
 
 ```bash
 # settings window + overlay
@@ -149,7 +152,7 @@ The existing history is in Japanese, the project's original working language. Do
 1. Fork the repository and create a working branch from `main` (e.g. `feat/silero-vad`, `fix/windows-paths`).
 2. Commit your changes.
 3. Open a pull request against `main` with an English title (it becomes the release note entry). Fill in the checklist in the template.
-4. **CI (`cargo test -p overlaysubs-core`) must pass.**
+4. **CI (`cargo test -p overlaysubs-core`, and the settings window's tests and build) must pass.**
 5. Address the review comments.
 
 Changes that touch `src-tauri/`, native dependencies (whisper.cpp / llama.cpp), or bundle configuration may prompt a maintainer to add the **`ci:build` label** and run the Windows / macOS release build (the `build` job in `.github/workflows/release.yml`). It also works for pull requests from forks, and the installers are kept as artifacts of that run, so you can install and test them on real hardware before merging (`verify` / `publish` are skipped and no release is created). If you want a build, say so in the pull request description.
@@ -173,7 +176,7 @@ Before opening a pull request, check the following.
 ### Formatting
 
 - Rust: `cargo fmt` is recommended (**not yet enforced in CI**). Fixing `cargo clippy` warnings is welcome too.
-- Indentation: 4 spaces for Rust, 2 spaces for JS / HTML / CSS. Line endings are LF and the encoding is UTF-8 (see [.editorconfig](.editorconfig)).
+- Indentation: 4 spaces for Rust, 2 spaces for JS / TS / HTML / CSS. Line endings are LF and the encoding is UTF-8 (see [.editorconfig](.editorconfig)).
 - Markdown may keep trailing whitespace (the [.editorconfig](.editorconfig) sets `trim_trailing_whitespace = false`).
 
 ### Code of conduct

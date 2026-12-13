@@ -114,9 +114,12 @@ Each of the three models also has a **Runs on** choice — **Auto / GPU / CPU** 
 
 ## Build
 
-Prerequisites: Rust stable (edition 2021). On Windows, MSVC + Windows SDK, CMake, LLVM / libclang (for bindgen), and WebView2. The **Vulkan SDK is only needed for `--features vulkan`** (the official GPU build); the loader from it must be copied into `src-tauri/libs/` before bundling (see below), and a build without GPU features is a CPU-only build that needs no Vulkan SDK. On macOS, Xcode 26 or Command Line Tools with the macOS 26 SDK: the ScreenCaptureKit bindings compile a small Swift bridge at build time, and the Metal dependency they link needs the macOS 26 SDK. Source builds need a Swift toolchain. Release CI selects the preinstalled Xcode 26 on the `macos-15` runner. Node.js 20 or later is needed to build the settings window and to run the Tauri CLI through `npx`; `tauri build` runs `npm run build` at the repository root (which builds `ui/` into `ui/dist`) before it embeds the window.
+Prerequisites: Rust stable (edition 2021). On Windows, MSVC + Windows SDK, CMake, LLVM / libclang (for bindgen), and WebView2. The **Vulkan SDK is only needed for `--features vulkan`** (the official GPU build); the loader from it must be copied into `src-tauri/libs/` before bundling (see below), and a build without GPU features is a CPU-only build that needs no Vulkan SDK. On macOS, Xcode 26 or Command Line Tools with the macOS 26 SDK: the ScreenCaptureKit bindings compile a small Swift bridge at build time, and the Metal dependency they link needs the macOS 26 SDK. Source builds need a Swift toolchain. Release CI selects the preinstalled Xcode 26 on the `macos-15` runner. Node.js 22.12 or later is needed to build the settings window and to run the Tauri CLI through `npx`; install the window's packages once with `npm ci --prefix ui`. `tauri build` runs `npm run build` at the repository root (which builds `ui/` into `ui/dist`) before it embeds the window.
 
 ```bash
+# Once, and again whenever ui/package-lock.json changes
+npm ci --prefix ui
+
 # Windows (Vulkan, same as the official build)
 npx --yes @tauri-apps/cli@2.12.4 build --features vulkan
 
@@ -141,12 +144,15 @@ whisper.cpp and llama.cpp both embed ggml, so statically linking both into one p
 
 ## Tests
 
-The network-free core tests run in CI (`.github/workflows/ci.yml`) on pull requests.
+The network-free core tests, and the settings window's tests and build, run in CI (`.github/workflows/ci.yml`) on pull requests.
 
 ```bash
 cargo test -p overlaysubs-core   # tiers, model registry, PFML3, endpointer, session, SRT
+npm test                         # settings window (ui/)
 cargo test -p overlaysubs        # src-tauri unit tests
 ```
+
+The `overlaysubs` crate embeds the built settings window (`ui/dist`) when it compiles, so run `npm ci --prefix ui && npm run build` once before `cargo test -p overlaysubs`, the end-to-end test or `cargo build`; `scripts/bench.sh` does this for you.
 
 The end-to-end test with real models is `#[ignore]`d by default (it needs a 16 kHz mono WAV and downloads ~0.7 GB of models).
 

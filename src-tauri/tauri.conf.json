@@ -3,6 +3,7 @@
   "productName": "OverlaySubs",
   "identifier": "io.github.overlaysubs",
   "build": {
+    "beforeDevCommand": { "script": "npm run build", "wait": true },
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../ui/dist"
   },

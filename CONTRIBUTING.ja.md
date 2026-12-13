@@ -27,7 +27,7 @@ OverlaySubs へのコントリビューションを歓迎します。バグ報�
 
 - **Rust stable**（edition 2021）。`rustup` で導入してください。
 - **Git**。Windows では `git config --global core.longpaths true` を設定してください（llama.cpp のサブモジュールのパスが Windows の MAX_PATH を超えるため）。
-- **Node.js 20 以降**。設定画面（`ui/`）のビルドと、Tauri CLI を `npx` 経由で動かすために使います。
+- **Node.js 22.12 以降**。設定画面（`ui/`）のビルドと、Tauri CLI を `npx` 経由で動かすために使います。設定画面のパッケージは最初に `npm ci --prefix ui` で入れてください。
 - 初回ビルドでは whisper.cpp と llama.cpp（ggml）を C/C++ からビルドするため、**10〜20 分**かかり、`target/` が数 GB になります。2 回目以降は Incremental ビルドで数秒〜数十秒です。
 
 ### Windows
@@ -54,11 +54,14 @@ $env:CARGO_TARGET_DIR = "C:\t"
 
 ## テスト
 
-ネットワーク不要のコアテスト（プルリクエストで CI が実行するのはこれです）。
+ネットワーク不要のコアテストと、設定画面のテスト（プルリクエストで CI が実行するのはこれです。CI は設定画面のビルドも確認します）。
 
 ```bash
 cargo test -p overlaysubs-core
+npm test                           # 設定画面（ui/）
 ```
+
+以下のうち `overlaysubs` クレートをコンパイルするもの（そのテスト、エンドツーエンドのテスト、`cargo build`）は、ビルド済みの設定画面（`ui/dist`）を取り込むため、先に一度 `npm run build` を実行してください。`scripts/bench.sh` はこれを自動で行います。
 
 `overlaysubs-core` はティア選択、モデル定義、PFML3 プロンプト、発話区切り、セッション、SRT 出力を検証します。
 
@@ -84,7 +87,7 @@ cargo build -p overlaysubs         # コンパイルが通ることを確認
 
 ## ビルドと起動
 
-開発中は Tauri の dev モードで起動するのが速いです。GPU 機能は必要に応じて付けます。
+開発中は Tauri の dev モードで起動するのが速いです。GPU 機能は必要に応じて付けます。起動時に設定画面を一度ビルドするので、`ui/src` を変えたら起動し直してください。設定画面だけなら、`npm run dev` でアプリのモックを相手にブラウザで確認できます。
 
 ```bash
 # 設定画面 + オーバーレイを起動
@@ -152,7 +155,7 @@ PR は squash マージされ、そのタイトルがリリースノートの「
 1. リポジトリを fork し、`main` から作業ブランチを作ります（例: `feat/silero-vad`, `fix/windows-paths`）。
 2. 変更をコミットします。
 3. `main` に向けて Pull Request を英語のタイトルで作成します（タイトルはリリースノートの変更内容になります）。テンプレートのチェックリストに沿って記入してください。
-4. **CI（`cargo test -p overlaysubs-core`）が通ることが必須です。**
+4. **CI（`cargo test -p overlaysubs-core` と、設定画面のテストとビルド）が通ることが必須です。**
 5. レビューでの指摘に対応します。
 
 `src-tauri/` やネイティブ依存（whisper.cpp / llama.cpp）、バンドル設定に触る変更では、
@@ -174,6 +177,7 @@ PR を出す前に、次を確認してください。
 - `cargo test -p overlaysubs-core` が通る。
 - 秘密情報（API キー、トークン、個人情報、ローカルのパス）を含めていない。
 - UI の文言を変更した場合、`ui/shared/i18n.js` の 4 言語（`ja` / `en` / `zh-hant` / `zh-hans`）をすべて更新した。
+- 設定画面を変更した場合、`npm --prefix ui run typecheck` と `npm test --prefix ui` が通る。
 - 動作やインストール手順が変わる場合、docs/index.html / docs/ja/index.html（利用者向け）と README.md（英語）/ README.ja.md（日本語）（開発者向け）を更新した。
 - ライセンスや利用規約（`licenses/`、PLaMo コミュニティライセンスへのリンク）に関わる変更は、その理由を PR に書いた。
 - `CHANGELOG.md` への追記は不要（リリースノートは PR タイトルから自動生成されます）。
@@ -181,7 +185,7 @@ PR を出す前に、次を確認してください。
 ### フォーマット
 
 - Rust は `cargo fmt` を推奨します（**まだ CI で強制はしていません**）。`cargo clippy` の警告も歓迎します。
-- インデントは Rust 4 スペース、JS / HTML / CSS 2 スペース、改行は LF、文字コードは UTF-8 です（[.editorconfig](.editorconfig)）。
+- インデントは Rust 4 スペース、JS / TS / HTML / CSS 2 スペース、改行は LF、文字コードは UTF-8 です（[.editorconfig](.editorconfig)）。
 - Markdown は末尾の空白を残しても構いません（[.editorconfig](.editorconfig) で `trim_trailing_whitespace = false`）。
 
 ### 行動規範

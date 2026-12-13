@@ -17,6 +17,7 @@
 <!-- Describe the commands you ran and their results. -->
 
 - [ ] `cargo test -p overlaysubs-core` passes
+- [ ] If I changed the settings window (`ui/`), `npm test` and `npm run build` pass
 - [ ] I confirmed that it starts with `cargo build -p overlaysubs` (or `npx --yes @tauri-apps/cli@^2 dev`)
 - [ ] If an installer build is needed, I asked for one with the `ci:build` label in the pull request description
 - [ ] Manual checks I performed:

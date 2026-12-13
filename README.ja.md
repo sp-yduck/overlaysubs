@@ -114,9 +114,12 @@ WASAPI loopback（Windows）/ ScreenCaptureKit のシステム音声（macOS）/
 
 ## ビルド
 
-必要なもの: Rust stable（edition 2021）。Windows は MSVC + Windows SDK、CMake、LLVM / libclang（bindgen 用）、WebView2。**Vulkan SDK が必要なのは `--features vulkan`（公式の GPU ビルド）だけ**で、同梱する Vulkan ローダーをバンドル前に `src-tauri/libs/` へコピーします（後述）。GPU 機能を付けないビルドは CPU 専用で、Vulkan SDK は不要です。macOS は Xcode 26（または macOS 26 SDK を含む Command Line Tools）が必要です。ScreenCaptureKit の Rust バインディングがビルド時に小さな Swift ブリッジをコンパイルし、その依存クレート（apple-metal）が macOS 26 SDK の Metal API を参照するためです。リリース CI は `macos-15` ランナー上の Xcode 26 を選択してビルドします。Node.js 20 以降は設定画面のビルドと Tauri CLI を `npx` で動かすために使います（`tauri build` がリポジトリ直下の `npm run build` を実行し、`ui/` を `ui/dist` にビルドしてから取り込みます）。
+必要なもの: Rust stable（edition 2021）。Windows は MSVC + Windows SDK、CMake、LLVM / libclang（bindgen 用）、WebView2。**Vulkan SDK が必要なのは `--features vulkan`（公式の GPU ビルド）だけ**で、同梱する Vulkan ローダーをバンドル前に `src-tauri/libs/` へコピーします（後述）。GPU 機能を付けないビルドは CPU 専用で、Vulkan SDK は不要です。macOS は Xcode 26（または macOS 26 SDK を含む Command Line Tools）が必要です。ScreenCaptureKit の Rust バインディングがビルド時に小さな Swift ブリッジをコンパイルし、その依存クレート（apple-metal）が macOS 26 SDK の Metal API を参照するためです。リリース CI は `macos-15` ランナー上の Xcode 26 を選択してビルドします。Node.js 22.12 以降は設定画面のビルドと Tauri CLI を `npx` で動かすために使います。設定画面のパッケージは最初に `npm ci --prefix ui` で入れてください（`tauri build` がリポジトリ直下の `npm run build` を実行し、`ui/` を `ui/dist` にビルドしてから取り込みます）。
 
 ```bash
+# 初回と、ui/package-lock.json が変わったとき
+npm ci --prefix ui
+
 # Windows（Vulkan。公式ビルドと同じ）
 npx --yes @tauri-apps/cli@2.12.4 build --features vulkan
 
@@ -141,12 +144,15 @@ whisper.cpp と llama.cpp はどちらも ggml を含むため、同じプロセ
 
 ## テスト
 
-ネットワーク不要のコアテストは、プルリクエストで CI（`.github/workflows/ci.yml`）が実行します。
+ネットワーク不要のコアテストと、設定画面のテストとビルドは、プルリクエストで CI（`.github/workflows/ci.yml`）が実行します。
 
 ```bash
 cargo test -p overlaysubs-core   # ティア選択・モデル定義・PFML3・発話区切り・セッション・SRT
+npm test                         # 設定画面（ui/）
 cargo test -p overlaysubs        # src-tauri のユニットテスト
 ```
+
+`overlaysubs` クレートはコンパイル時にビルド済みの設定画面（`ui/dist`）を取り込むため、`cargo test -p overlaysubs`、エンドツーエンドのテスト、`cargo build` の前に一度 `npm ci --prefix ui && npm run build` を実行してください。`scripts/bench.sh` はこれを自動で行います。
 
 実モデルを使うエンドツーエンドのテストは既定で `ignore` されています（16kHz モノラルの WAV が必要、約 0.7GB のモデルをダウンロードします）。
 
