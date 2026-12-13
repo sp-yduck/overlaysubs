@@ -208,7 +208,9 @@ export function ModelsPage() {
                 void run("dir", async () => {
                   const dir = await openDialog({ directory: true })
                   if (!dir) return
-                  await commit((d) => (d.models_dir = dir as string))
+                  if (!(await commit((d) => (d.models_dir = dir as string)))) return
+                  // Which models are present depends on the folder, so re-read them from it.
+                  await refresh()
                   toast(t("saved"))
                 })
               }
@@ -272,7 +274,7 @@ function ModelRow({
   label: string
   deviceKey?: "asr_device" | "translator_device"
 }) {
-  const { i18n, snapshot, commit, progress, run, toast } = useStore()
+  const { i18n, snapshot, commit, progress, run, toast, refresh } = useStore()
   const { t } = i18n
   const [confirmDelete, setConfirmDelete] = React.useState(false)
   const sel = snapshot.settings.selection
@@ -368,6 +370,8 @@ function ModelRow({
               onClick={() =>
                 void run(`delete:${current.id}`, async () => {
                   await invoke("delete_model", { id: current.id })
+                  // The backend sends no event for a deletion; without this the row and Start stay "ready".
+                  await refresh()
                   toast(t("deleted"))
                 })
               }

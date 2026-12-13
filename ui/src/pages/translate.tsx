@@ -143,10 +143,9 @@ export function TranslatePage() {
               ) : (
                 <InlineSelect
                   ariaLabel={t("device")}
-                  value={s.source.device}
-                  placeholder={t("default_dev")}
-                  onChange={(v) => void commit((d) => (d.source.device = v))}
-                  options={deviceOptions}
+                  value={s.source.device ?? AUTO}
+                  onChange={(v) => void commit((d) => (d.source.device = v === AUTO ? null : v))}
+                  options={[{ value: AUTO, label: t("default_dev") }, ...deviceOptions]}
                   className="min-w-0 flex-1"
                 />
               )}
@@ -271,6 +270,18 @@ export function TranslatePage() {
         </Disclosure>
       </Section>
 
+      <Section>
+        <SettingsCard>
+          <TextSetting
+            id="hotkey"
+            label={t("hotkey")}
+            placeholder="CmdOrCtrl+Shift+T"
+            value={s.hotkey}
+            onCommit={(v) => void commit((d) => (d.hotkey = v))}
+          />
+        </SettingsCard>
+      </Section>
+
       <Section title={t("section_recent")}>
         <RecentSubtitles entries={history.slice(-6).reverse()} />
       </Section>
@@ -295,7 +306,7 @@ function TextSetting({
   const [draft, setDraft] = React.useState(value)
   React.useEffect(() => setDraft(value), [value])
   return (
-    <div className="border-b border-border/60 py-3.5">
+    <div className="border-b border-border/60 py-3.5 last:border-b-0">
       <label htmlFor={id} className="text-[13.5px] font-medium">
         {label}
       </label>

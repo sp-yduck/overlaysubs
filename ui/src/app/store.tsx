@@ -192,6 +192,9 @@ export function SettingsProvider({
     s.settings.overlay = overlayConfig(s.settings.overlay)
     settingsRef.current = s.settings
     setSnapshot(s)
+    // A finished download reads as "downloaded" from now on; its leftover 100% would otherwise
+    // reappear in place of "missing" once the model is deleted.
+    setProgress((p) => Object.fromEntries(Object.entries(p).filter(([id]) => !s.downloaded.includes(id))))
     await refreshApps()
   }, [settle, refreshApps])
 
@@ -321,7 +324,19 @@ export function SettingsProvider({
         toast(i18nRef.current.errText(msg), "error")
       }),
     )
-    return () => unlisten.forEach((f) => f())
+    // Links in translated strings open in the browser: following one in place would replace this
+    // window with the page, and the window has no way back.
+    const openExternal = (ev: MouseEvent) => {
+      const link = (ev.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="http"]')
+      if (!link) return
+      ev.preventDefault()
+      void invoke("open_url", { url: link.href }).catch((e) => toast(i18nRef.current.errText(e), "error"))
+    }
+    document.addEventListener("click", openExternal)
+    return () => {
+      unlisten.forEach((f) => f())
+      document.removeEventListener("click", openExternal)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

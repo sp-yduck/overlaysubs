@@ -63,7 +63,7 @@ export function AboutPage() {
 
       <Section>
         <SettingsCard>
-          <SettingRow label="PLaMo 3 Translate" description={<span dangerouslySetInnerHTML={{ __html: t("about_plamo_license") }} />} align="start">
+          <SettingRow label="PLaMo 3 Translate" description={<span className="[&_a]:underline [&_a]:underline-offset-2 [&_a]:hover:text-foreground" dangerouslySetInnerHTML={{ __html: t("about_plamo_license") }} />} align="start">
             <Badge variant="secondary" className="font-normal">
               Built with PLaMo
             </Badge>
