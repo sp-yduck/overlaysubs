@@ -1,5 +1,5 @@
 import * as React from "react"
-import { CircleAlert, CircleStop, History, Info, Languages, MonitorPlay, MousePointerClick, Play, SlidersHorizontal } from "lucide-react"
+import { ChevronDown, CircleAlert, CircleStop, Globe, History, Info, Languages, MonitorPlay, MousePointerClick, Play, SlidersHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { Switch } from "@/components/ui/switch"
@@ -165,18 +165,23 @@ export function AppShell() {
                   <Kbd>{prettyHotkey(snapshot.settings.hotkey)}</Kbd>
                 </span>
               )}
-              <select
-                aria-label={t("ui_lang")}
-                value={snapshot.settings.ui_lang}
-                onChange={(e) => void commit((d) => (d.ui_lang = e.target.value))}
-                className="min-w-0 cursor-pointer appearance-none truncate rounded px-1 py-0.5 text-[11px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                {UI_LANGS.map((l) => (
-                  <option key={l.value} value={l.value}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
+              {/* The globe marks the switch even for someone who cannot read the current language. */}
+              <div className="relative min-w-0">
+                <Globe className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2" aria-hidden />
+                <select
+                  aria-label={t("ui_lang")}
+                  value={snapshot.settings.ui_lang}
+                  onChange={(e) => void commit((d) => (d.ui_lang = e.target.value))}
+                  className="w-full min-w-0 cursor-pointer appearance-none truncate rounded-md border border-border/70 bg-card py-1 pr-6 pl-7 text-foreground/85 outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  {UI_LANGS.map((l) => (
+                    <option key={l.value} value={l.value}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute top-1/2 right-1.5 size-3.5 -translate-y-1/2" aria-hidden />
+              </div>
             </div>
           </div>
         </div>
