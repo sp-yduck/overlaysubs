@@ -19,7 +19,7 @@ use overlaysubs_core::session::{Caption, Job, Session, SessionConfig, Stage, Tra
 use overlaysubs_core::tier::{self, Hardware, Tier};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
@@ -119,6 +119,10 @@ struct Engines {
     cfg: EngineConfig,
     asr: Mutex<engine::Whisper>,
     mt: Mutex<engine::Plamo>,
+    /// One engine on the GPU and the other on the CPU, so they can work at the same time. On one device they slow
+    /// each other down (both on a 4-core CPU, each translation took twice as long and captions came seconds later
+    /// than taking turns), so a session has them take turns.
+    apart: bool,
 }
 
 struct Running {
@@ -422,9 +426,9 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
     }
     *eng = None;
     log::info!("loading models {:?}, asr_gpu {}, gpu_layers {}", cfg.ids, cfg.asr_gpu, cfg.gpu_layers);
-    let (asr, mt) = load_engines(app, &s, &cfg)?;
-    log::info!("models loaded");
-    *eng = Some(Engines { cfg, asr: Mutex::new(asr), mt: Mutex::new(mt) });
+    let (asr, mt, apart) = load_engines(app, &s, &cfg)?;
+    log::info!("models loaded, {}", if apart { "on two devices" } else { "on one device" });
+    *eng = Some(Engines { cfg, asr: Mutex::new(asr), mt: Mutex::new(mt), apart });
     Ok(())
 }
 
@@ -433,7 +437,8 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
 /// would otherwise leave the app unable to start translating at all. Both are retried rather than
 /// the one that failed: the first engine may already hold a GPU context on the backend that just
 /// failed, and a half-GPU/half-CPU pair is harder to reason about than the documented CPU setup.
-fn load_engines(app: &AppHandle, s: &Settings, cfg: &EngineConfig) -> Result<(engine::Whisper, engine::Plamo), String> {
+/// Also returns whether the two ended up on different devices (see `Engines::apart`).
+fn load_engines(app: &AppHandle, s: &Settings, cfg: &EngineConfig) -> Result<(engine::Whisper, engine::Plamo, bool), String> {
     let reg = registry(app)?;
     let dir = models_dir(app, s);
     let path = |id: &str| reg.get(id).filter(|m| download::present(&dir.join(&m.file), m.size)).map(|m| dir.join(&m.file)).ok_or(format!("model {id} not downloaded"));
@@ -442,7 +447,8 @@ fn load_engines(app: &AppHandle, s: &Settings, cfg: &EngineConfig) -> Result<(en
     let load = |asr_gpu: bool, gpu_layers: u32| {
         let asr = engine::Whisper::load(&asr, &vad, asr_gpu, threads)?;
         let mt = engine::Plamo::load(&mt, gpu_layers, threads)?;
-        Ok::<_, String>((asr, mt))
+        // A build without a GPU backend runs both on the CPU, whatever the settings ask for.
+        Ok::<_, String>((asr, mt, GPU_BUILD && asr_gpu != (gpu_layers > 0)))
     };
     match load(cfg.asr_gpu, cfg.gpu_layers) {
         Ok(engines) => Ok(engines),
@@ -546,14 +552,17 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
     let source_hub = st.source_hub.clone();
     let session_id = st.session_seq.fetch_add(1, Ordering::SeqCst) + 1;
     // Recognition and translation run on threads of their own: each draft's and sentence's words are shown as soon
-    // as they are recognized, and recognizing the next words never waits for a translation.
+    // as they are recognized, before their translation. With the engines on two devices, recognizing the next words
+    // does not wait for a translation either; on one device the two take turns (`Engines::apart`).
     let (job_tx, job_rx) = mpsc::channel::<Job>();
+    // Jobs handed to the translator and not finished yet.
+    let pending = Arc::new(AtomicUsize::new(0));
     // The draft on screen. A translation can finish after newer words of its draft are shown: it goes under the
     // newest draft of its caption, or is dropped once that caption is committed, so older words never come back.
     // Both threads show drafts while holding it, which keeps them in order.
     let draft = Arc::new(Mutex::new(None::<Caption>));
     let translator = {
-        let (engines, history, live_settings, app, hub, draft) = (engines.clone(), history.clone(), live_settings.clone(), app.clone(), source_hub.clone(), draft.clone());
+        let (engines, history, live_settings, app, hub, draft, pending) = (engines.clone(), history.clone(), live_settings.clone(), app.clone(), source_hub.clone(), draft.clone(), pending.clone());
         std::thread::spawn(move || {
             let mut tr = Translation::default();
             let mut show = |c: Caption| match c.stage {
@@ -572,13 +581,16 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
                 // Every sentence is translated, a draft only when nothing newer waits.
                 let batch: Vec<_> = std::iter::once(first).chain(job_rx.try_iter()).collect();
                 let n = batch.len();
-                for job in batch.into_iter().enumerate().filter(|(i, j)| !j.is_draft() || *i == n - 1).map(|(_, j)| j) {
-                    let g = engines.read().unwrap();
-                    let Some(e) = g.as_ref() else { return };
-                    let mut mt = e.mt.lock().unwrap();
-                    if let Err(err) = tr.run(&cfg, job, &mut *mt, &mut show) {
-                        report(&app, err);
+                for (i, job) in batch.into_iter().enumerate() {
+                    if !job.is_draft() || i == n - 1 {
+                        let g = engines.read().unwrap();
+                        let Some(e) = g.as_ref() else { return };
+                        let mut mt = e.mt.lock().unwrap();
+                        if let Err(err) = tr.run(&cfg, job, &mut *mt, &mut show) {
+                            report(&app, err);
+                        }
                     }
+                    pending.fetch_sub(1, Ordering::SeqCst);
                 }
                 *history.lock().unwrap() = tr.entries.clone();
             }
@@ -596,17 +608,31 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
             let mut d = draft.lock().unwrap();
             show_caption(&emit_app, &source_hub, job.caption());
             *d = job.is_draft().then(|| job.caption().clone());
+            pending.fetch_add(1, Ordering::SeqCst);
             let _ = job_tx.send(job);
         };
-        'run: loop {
-            let stopping = stop_rx.try_recv().is_ok();
-            let next = if stopping { None } else { ev_rx.recv_timeout(std::time::Duration::from_millis(200)).ok() };
-            let Some(first) = next else {
-                if stopping {
-                    break;
+        // Events not recognized yet: every final, and the newest partial.
+        let mut queue = std::collections::VecDeque::new();
+        loop {
+            if stop_rx.try_recv().is_ok() {
+                break;
+            }
+            if queue.is_empty() {
+                match ev_rx.recv_timeout(std::time::Duration::from_millis(200)) {
+                    Ok(ev) => queue.push_back(ev),
+                    Err(_) => continue,
                 }
-                continue;
-            };
+            }
+            // Taking turns: one event at a time, once the translator is done with the jobs before it.
+            let apart = engines.read().unwrap().as_ref().is_some_and(|e| e.apart);
+            while !apart && pending.load(Ordering::SeqCst) > 0 && !translator.is_finished() {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            // Under load, skip stale partials: keep every final and only the newest partial.
+            queue.extend(ev_rx.try_iter());
+            let last = queue.len() - 1;
+            queue = queue.into_iter().enumerate().filter(|(i, (e, _))| e.is_final() || *i == last).map(|(_, x)| x).collect();
+            let Some((ev, pos)) = queue.pop_front() else { continue };
             // The Translate page saves settings while translating. Copy them before the engines
             // are locked below so a language, style, topic or glossary change applies to the next
             // utterance without a restart. The guard is a temporary of the statement, so the
@@ -614,20 +640,14 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
             // and the benchmark use). A poisoned lock must not freeze the settings for the rest of
             // the session either.
             session.cfg = live_settings.lock().unwrap_or_else(|e| e.into_inner()).session.clone();
-            // Under load, skip stale partials: keep every final and only the newest partial.
-            let batch: Vec<_> = std::iter::once(first).chain(ev_rx.try_iter()).collect();
-            let n = batch.len();
-            let batch = batch.into_iter().enumerate().filter(|(i, (e, _))| e.is_final() || *i == n - 1).map(|(_, x)| x);
-            for (ev, pos) in batch {
-                session.tick(pos - seen);
-                seen = pos;
-                let g = engines.read().unwrap();
-                let Some(e) = g.as_ref() else { break 'run };
-                if let Err(err) = session.recognize(ev, &mut *e.asr.lock().unwrap(), &mut hand_over) {
-                    report(&emit_app, err);
-                }
-                committed.store(session.committed(), Ordering::SeqCst);
+            session.tick(pos - seen);
+            seen = pos;
+            let g = engines.read().unwrap();
+            let Some(e) = g.as_ref() else { break };
+            if let Err(err) = session.recognize(ev, &mut *e.asr.lock().unwrap(), &mut hand_over) {
+                report(&emit_app, err);
             }
+            committed.store(session.committed(), Ordering::SeqCst);
         }
         // Wait for the translations of the sentences recognized so far, so the overlay is hidden only after them.
         drop(job_tx);
