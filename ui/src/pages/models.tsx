@@ -122,8 +122,10 @@ export function ModelsPage() {
             </SettingRow>
           )}
           {hw && (
-            <SettingRow label={t("last_checked")} description={new Date(hw.detected_at * 1000).toLocaleDateString()}>
-              <span className="text-[12.5px] text-muted-foreground">{hw.hardware.cpu_name}</span>
+            <SettingRow label={t("last_checked")}>
+              <span className="text-[12.5px] text-muted-foreground">
+                {new Date(hw.detected_at * 1000).toLocaleDateString(s.ui_lang || "en")}
+              </span>
             </SettingRow>
           )}
         </SettingsCard>
@@ -255,6 +257,8 @@ function HardwareSummary() {
     <div className="flex items-center gap-2 text-right text-[12px] leading-relaxed text-muted-foreground">
       <Cpu className="size-3.5 shrink-0" />
       <span>
+        {hw.cpu_name}
+        <br />
         {hw.cpu_threads} threads · RAM {(hw.ram_mb / 1024).toFixed(0)} GB
         <br />
         {gpu}

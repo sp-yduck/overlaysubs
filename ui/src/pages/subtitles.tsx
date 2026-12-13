@@ -142,6 +142,30 @@ export function SubtitlesPage() {
           </Disclosure>
 
           <Disclosure
+            title={t("group_overlay")}
+            summary={`${cfg.bgColor.toUpperCase()} · ${Math.round(cfg.bgOpacity * 100)}%`}
+          >
+            <SettingRow label={t("overlay_bg_color")}>
+              <ColorField
+                ariaLabel={t("overlay_bg_color")}
+                value={cfg.bgColor}
+                onChange={(v) => commitLive((d) => ((d.overlay as OverlayConfig).bgColor = v))}
+              />
+            </SettingRow>
+            <SettingRow label={t("overlay_bg_opacity")}>
+              <SliderField
+                ariaLabel={t("overlay_bg_opacity")}
+                value={cfg.bgOpacity}
+                min={OVERLAY_LIMITS.bgOpacity[0]}
+                max={OVERLAY_LIMITS.bgOpacity[1]}
+                step={0.01}
+                format={(v) => `${Math.round(v * 100)}%`}
+                onChange={live("bgOpacity")}
+              />
+            </SettingRow>
+          </Disclosure>
+
+          <Disclosure
             title={t("group_source")}
             summary={cfg.showSource ? `${cfg.srcSize}px · ${cfg.srcColor.toUpperCase()}` : undefined}
           >
@@ -220,24 +244,6 @@ export function SubtitlesPage() {
                 step={1}
                 format={(v) => `${v}s`}
                 onChange={live("linger")}
-              />
-            </SettingRow>
-            <SettingRow label={t("overlay_bg_color")}>
-              <ColorField
-                ariaLabel={t("overlay_bg_color")}
-                value={cfg.bgColor}
-                onChange={(v) => commitLive((d) => ((d.overlay as OverlayConfig).bgColor = v))}
-              />
-            </SettingRow>
-            <SettingRow label={t("overlay_bg_opacity")}>
-              <SliderField
-                ariaLabel={t("overlay_bg_opacity")}
-                value={cfg.bgOpacity}
-                min={OVERLAY_LIMITS.bgOpacity[0]}
-                max={OVERLAY_LIMITS.bgOpacity[1]}
-                step={0.01}
-                format={(v) => `${Math.round(v * 100)}%`}
-                onChange={live("bgOpacity")}
               />
             </SettingRow>
           </Disclosure>

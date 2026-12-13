@@ -34,7 +34,6 @@ async function bootstrap() {
     snapshot.settings.ui_lang = detectUiLang(navigator.languages)
     await invoke("save_settings", { settings: snapshot.settings }).catch(() => undefined)
   }
-  document.documentElement.lang = snapshot.settings.ui_lang || "en"
   const root = document.getElementById("root")
   if (!root) throw new Error("#root missing")
   createRoot(root).render(

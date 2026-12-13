@@ -124,17 +124,20 @@ export function AppShell() {
 
           <div>
             <Tooltip>
+              {/* A disabled button gets no pointer events, so the span carries the hover. */}
               <TooltipTrigger asChild>
-                <Button
-                  variant={running ? "destructive" : "default"}
-                  disabled={!ready || startBusy}
-                  aria-keyshortcuts="Control+Shift+T"
-                  className="h-9 w-full justify-center gap-2 px-4 text-[13px] font-semibold"
-                  onClick={() => void run("toggle", () => invoke(running ? "stop" : "start"))}
-                >
-                  {running ? <CircleStop className="size-4" /> : <Play className="size-4 fill-current" />}
-                  {running ? t("stop") : t("start")}
-                </Button>
+                <span className="block">
+                  <Button
+                    variant={running ? "destructive" : "default"}
+                    disabled={!ready || startBusy}
+                    aria-keyshortcuts="Control+Shift+T"
+                    className="h-9 w-full justify-center gap-2 px-4 text-[13px] font-semibold"
+                    onClick={() => void run("toggle", () => invoke(running ? "stop" : "start"))}
+                  >
+                    {running ? <CircleStop className="size-4" /> : <Play className="size-4 fill-current" />}
+                    {running ? t("stop") : t("start")}
+                  </Button>
+                </span>
               </TooltipTrigger>
               <TooltipContent side="right">
                 {ready ? (

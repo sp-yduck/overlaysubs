@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Copy, ExternalLink, FileDown, RefreshCw, Star } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import { Badge } from "@/components/ui/badge"
 import { Disclosure, PageHeader, Section } from "@/components/page-header"
 import { SettingRow, SettingsCard } from "@/components/settings-field"
@@ -12,7 +13,7 @@ import { save as saveDialog } from "@tauri-apps/plugin-dialog"
 const APP_VERSION = __APP_VERSION__
 
 export function AboutPage() {
-  const { i18n, snapshot, commit, run, toast, update, updateState, checkUpdate } = useStore()
+  const { i18n, snapshot, commit, run, busy, toast, update, checkUpdate } = useStore()
   const { t } = i18n
   const [termsLang, setTermsLang] = React.useState<"en" | "ja">(snapshot.settings.ui_lang === "ja" ? "ja" : "en")
   const [terms, setTerms] = React.useState("")
@@ -85,16 +86,15 @@ export function AboutPage() {
           </SettingRow>
           <SettingRow
             label={t("version")}
-            description={
-              update
-                ? `${update.current} → ${update.latest}`
-                : updateState === "ready"
-                  ? t("update_ready")
-                  : t("no_update")
-            }
+            description={update ? `${update.current} → ${update.latest}` : t("no_update")}
           >
-            <Button size="sm" variant="outline" onClick={checkUpdate} disabled={!!update}>
-              <RefreshCw className="size-3.5" />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy.has("update-check")}
+              onClick={() => void run("update-check", () => checkUpdate(true))}
+            >
+              {busy.has("update-check") ? <Spinner /> : <RefreshCw className="size-3.5" />}
               {t("update_check")}
             </Button>
           </SettingRow>

@@ -32,6 +32,7 @@ interface StoreValue {
   refreshApps: () => Promise<void>
   progress: Record<string, DownloadProgress>
   update: UpdateInfo | null
+  updateDismissed: boolean
   updateState: "idle" | "downloading" | "ready" | "failed"
   updateProgress: UpdateProgress | null
   bench: Bench | null
@@ -47,7 +48,8 @@ interface StoreValue {
   /** Run an action under a busy key; a failure becomes an error toast. */
   run: <T>(key: string, fn: () => Promise<T>) => Promise<T | undefined>
   toast: (message: string, kind?: "ok" | "error" | "warn") => void
-  checkUpdate: () => void
+  /** The startup check runs once and stays silent; a manual check reports its result. */
+  checkUpdate: (manual?: boolean) => Promise<void>
   downloadUpdate: (manual?: boolean) => void
   dismissUpdate: () => void
   setOverlayVisible: (show: boolean) => Promise<void>
@@ -77,6 +79,7 @@ export function SettingsProvider({
   const [history, setHistory] = React.useState<Entry[]>([])
   const [progress, setProgress] = React.useState<Record<string, DownloadProgress>>({})
   const [update, setUpdate] = React.useState<UpdateInfo | null>(null)
+  const [updateDismissed, setUpdateDismissed] = React.useState(false)
   const [updateState, setUpdateState] = React.useState<StoreValue["updateState"]>("idle")
   const [updateProgress, setUpdateProgress] = React.useState<UpdateProgress | null>(null)
   const [bench, setBench] = React.useState<Bench | null>(null)
@@ -84,6 +87,10 @@ export function SettingsProvider({
   const [page, setPage] = React.useState<Page>("translate")
 
   const i18n = React.useMemo(() => translator(snapshot.settings.ui_lang), [snapshot.settings.ui_lang])
+  // Japanese and Chinese share Han code points; the lang attribute picks their glyph variants.
+  React.useLayoutEffect(() => {
+    document.documentElement.lang = i18n.lang
+  }, [i18n.lang])
 
   // Refs keep the long-lived event handlers and the debounced save on the latest values without
   // re-subscribing on every settings change.
@@ -260,20 +267,26 @@ export function SettingsProvider({
     [toast],
   )
 
-  const checkUpdate = React.useCallback(() => {
-    if (updateChecked.current) return
-    updateChecked.current = true
-    void invoke("check_update").then(
-      (u) => {
-        if (!u) return
-        setUpdate(u)
-        if (settingsRef.current.auto_update) downloadUpdate(false)
-      },
-      () => undefined, // offline or an API error: stay quiet
-    )
-  }, [downloadUpdate])
+  const checkUpdate = React.useCallback(
+    async (manual = false) => {
+      if (!manual && updateChecked.current) return
+      updateChecked.current = true
+      const u = await invoke("check_update").catch((e) => {
+        if (manual) throw e
+        return null // the startup check stays quiet when offline or on an API error
+      })
+      if (!u) {
+        if (manual) toast(i18nRef.current.t("no_update"))
+        return
+      }
+      setUpdate(u)
+      setUpdateDismissed(false)
+      if (settingsRef.current.auto_update) downloadUpdate(false)
+    },
+    [downloadUpdate, toast],
+  )
 
-  const dismissUpdate = React.useCallback(() => setUpdate(null), [])
+  const dismissUpdate = React.useCallback(() => setUpdateDismissed(true), [])
 
   // --- initial load ----------------------------------------------------------------------
   React.useEffect(() => {
@@ -283,7 +296,7 @@ export function SettingsProvider({
       (e) => e && toast(i18nRef.current.errText(e), "error"),
       () => undefined,
     )
-    if (initial.terms_accepted) checkUpdate()
+    if (initial.terms_accepted) void checkUpdate()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -368,6 +381,7 @@ export function SettingsProvider({
     refreshApps,
     progress,
     update,
+    updateDismissed,
     updateState,
     updateProgress,
     bench,

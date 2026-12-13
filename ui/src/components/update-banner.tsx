@@ -10,9 +10,9 @@ import { fill } from "@/lib/format"
  * wherever the user is, and it never covers content or steals focus.
  */
 export function UpdateBanner() {
-  const { i18n, update, updateState, updateProgress, downloadUpdate, dismissUpdate } = useStore()
+  const { i18n, update, updateDismissed, updateState, updateProgress, downloadUpdate, dismissUpdate } = useStore()
   const { t } = i18n
-  if (!update) return null
+  if (!update || updateDismissed) return null
 
   const ready = updateState === "ready"
   const downloading = updateState === "downloading"
@@ -30,8 +30,10 @@ export function UpdateBanner() {
     >
       <Download className="size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
-        <span className="text-[12.5px] font-medium">{t("update_title")}</span>{" "}
-        <span className="text-[12.5px] text-muted-foreground">{message}</span>
+        <p className="truncate text-[12.5px]" title={`${t("update_title")} ${message}`}>
+          <span className="font-medium">{t("update_title")}</span>{" "}
+          <span className="text-muted-foreground">{message}</span>
+        </p>
         {downloading && (
           <div className="mt-1.5 flex items-center gap-2.5">
             <Progress value={pct} className="h-1 max-w-56" />

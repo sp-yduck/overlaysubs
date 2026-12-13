@@ -21,6 +21,9 @@ const SOURCE_OPTIONS: { value: SourceKind; labelKey: string; icon: React.Element
 /** Radix selects cannot use "" as an item value; this sentinel means "no fixed language". */
 const AUTO = "__auto"
 
+/** A field label without its parenthesized hint; ja and zh use a full-width parenthesis. */
+const shortLabel = (label: string) => label.split(/\s*[（(]/)[0]
+
 export function TranslatePage() {
   const { i18n, snapshot, commit, history, apps, refreshApps } = useStore()
   const { t } = i18n
@@ -55,8 +58,8 @@ export function TranslatePage() {
   const formLabel = s.session.form ? t(s.session.form) : t("form_default")
   const tuningSummary = [
     formLabel,
-    s.session.topic ? t("topic").split(" (")[0] : null,
-    s.session.glossary?.length ? `${t("glossary").split(" (")[0]} ${s.session.glossary.length}` : null,
+    s.session.topic ? shortLabel(t("topic")) : null,
+    s.session.glossary?.length ? `${shortLabel(t("glossary"))} ${s.session.glossary.length}` : null,
   ]
     .filter(Boolean)
     .join(" · ")
@@ -91,7 +94,7 @@ export function TranslatePage() {
             <div
               role="radiogroup"
               aria-label={t("source")}
-              className="mt-3 grid grid-cols-3 gap-1.5"
+              className="mt-3 grid gap-1.5"
             >
               {SOURCE_OPTIONS.map(({ value, labelKey, icon: Icon }) => {
                 const on = value === s.source.kind
@@ -108,7 +111,7 @@ export function TranslatePage() {
                       })
                     }}
                     className={cn(
-                      "flex flex-col items-start gap-2 rounded-lg border p-2.5 text-left transition-colors outline-none",
+                      "flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-colors outline-none",
                       "focus-visible:ring-[3px] focus-visible:ring-ring/50",
                       on
                         ? "border-ring/35 bg-accent text-foreground"

@@ -7,8 +7,8 @@ import type { Snapshot } from "@/lib/types"
 
 const toastApi: ToastApi = {
   success: (message) => toast.success(message),
-  error: (message) => toast.error(message),
-  warning: (message) => toast.warning(message),
+  error: (message) => toast.error(message, { duration: 7000 }),
+  warning: (message) => toast.warning(message, { duration: 7000 }),
 }
 
 /** Reads the live snapshot, so accepting the terms swaps the gate for the shell in place. */
