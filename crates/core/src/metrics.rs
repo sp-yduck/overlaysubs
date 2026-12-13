@@ -30,9 +30,10 @@ pub struct Replayed {
     pub busy: f64,
 }
 
-/// Replays the app's session loop (`start` in src-tauri) on a virtual clock, so a recorded clip
-/// shows the delays live audio would: the loop waits for an event, takes everything queued by
-/// then, drops every partial that is not the newest, and runs the rest in order.
+/// Replays a session loop that recognizes and translates in turn (`Session::handle`) on a virtual clock, so a
+/// recorded clip shows the delays live audio would: the loop waits for an event, takes everything queued by
+/// then, drops every partial that is not the newest, and runs the rest in order. The app (`start` in src-tauri)
+/// recognizes and translates on threads of their own, so its delays are not these.
 /// `events` are `(emitted at, in seconds of audio; is final; payload)` in order; `run` handles one
 /// and returns the seconds it took.
 pub fn replay<E>(events: Vec<(f64, bool, E)>, mut run: impl FnMut(E) -> f64) -> Replayed {

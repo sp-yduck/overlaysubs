@@ -96,6 +96,29 @@ pub struct Caption {
     pub color: Option<u8>,
 }
 
+/// What recognition hands to translation. The app runs the two on threads of their own, so recognizing the
+/// next words never waits for a translation; `Session::handle` runs them one after the other.
+#[derive(Debug, Clone)]
+pub enum Job {
+    /// The newest draft of the caption being spoken (stage Partial). Translating it is worth it only while no
+    /// newer job waits: the next draft or the commit replaces it.
+    Draft(Caption),
+    /// A committed sentence (stage Streaming) and its span in ms, recorded once it is translated.
+    Sentence(Caption, u64, u64),
+}
+
+impl Job {
+    /// The caption, still without its translation.
+    pub fn caption(&self) -> &Caption {
+        match self {
+            Job::Draft(c) | Job::Sentence(c, ..) => c,
+        }
+    }
+    pub fn is_draft(&self) -> bool {
+        matches!(self, Job::Draft(_))
+    }
+}
+
 /// The audio of text being committed.
 struct Audio<'a> {
     pcm: &'a [f32],
@@ -237,8 +260,10 @@ fn stable_head(prev: &str, now: &str, word_ends: &[(usize, usize)]) -> Option<(u
 
 pub struct Session {
     pub cfg: SessionConfig,
-    pub entries: Vec<Entry>,
-    history: Vec<(String, String)>,
+    /// The last committed sentence, the ASR prompt's context.
+    last_sentence: String,
+    /// Translates `handle`'s jobs. The app translates on a thread of its own instead (`recognize`).
+    translation: Translation,
     next_id: u64,
     pos_ms: u64,
     /// Commit sentences before the endpointer's final (see `handle`). On by default.
@@ -272,7 +297,7 @@ pub struct Session {
 
 impl Session {
     pub fn new(cfg: SessionConfig) -> Self {
-        Self { cfg, entries: vec![], history: vec![], next_id: 0, pos_ms: 0, early_commit: true, early_commits: 0, speaker_commit: false, speaker_commits: 0, pending_turn: None, vetoed_turn: None, committed: 0, prev: None, overlap: None, embedder: None, segmenter: None, segment_s: 0.0, speakers: Clusterer::default(), embed_s: 0.0 }
+        Self { cfg, last_sentence: String::new(), translation: Translation::default(), next_id: 0, pos_ms: 0, early_commit: true, early_commits: 0, speaker_commit: false, speaker_commits: 0, pending_turn: None, vetoed_turn: None, committed: 0, prev: None, overlap: None, embedder: None, segmenter: None, segment_s: 0.0, speakers: Clusterer::default(), embed_s: 0.0 }
     }
 
     /// Advance the wall clock used for history timestamps (call with every captured chunk).
@@ -283,10 +308,7 @@ impl Session {
     /// Glossary source terms, then the previous sentence; the front is cut first when too long.
     pub fn asr_prompt(&self) -> String {
         let terms: Vec<&str> = self.cfg.glossary.iter().map(|(s, _)| s.as_str()).collect();
-        let prev = match self.history.last() {
-            Some((src, _)) if self.cfg.use_context => src.as_str(),
-            _ => "",
-        };
+        let prev = if self.cfg.use_context { self.last_sentence.as_str() } else { "" };
         // Whisper mimics the prompt's style, so the term list ends with a period to keep punctuation on.
         let p = match (terms.is_empty(), prev.is_empty()) {
             (true, _) => prev.to_string(),
@@ -307,7 +329,22 @@ impl Session {
     /// before it is dropped (`committed()`). Whisper's word times are rough, and cutting right at the last word
     /// lost or garbled the words around the cut, so the cut is a second early and the committed words heard
     /// again are removed from later transcripts by matching the text.
+    ///
+    /// Recognizes then translates, in turn; the app does the two on threads of its own (`recognize`, `Translation`).
     pub fn handle(&mut self, ev: Event, asr: &mut dyn Asr, mt: &mut dyn Translator, emit: &mut dyn FnMut(Caption)) -> Result<(), String> {
+        let mut jobs = vec![];
+        self.recognize(ev, asr, &mut |job| jobs.push(job))?;
+        jobs.into_iter().try_for_each(|job| self.translation.run(&self.cfg, job, mt, emit))
+    }
+
+    /// The record of what was said, from the translations `handle` made.
+    pub fn entries(&self) -> &[Entry] {
+        &self.translation.entries
+    }
+
+    /// The recognizing half of `handle`: transcribes the event and hands every committed sentence, then the draft
+    /// still being spoken, to translation as jobs, without waiting for any translation.
+    pub fn recognize(&mut self, ev: Event, asr: &mut dyn Asr, jobs: &mut dyn FnMut(Job)) -> Result<(), String> {
         let (mut pcm, mut start, fin) = match ev {
             Event::Partial { pcm, start } => (pcm, start, false),
             Event::Final { pcm, start } => (pcm, start, true),
@@ -346,7 +383,8 @@ impl Session {
         let start_ms = ago(pcm.len());
         if fin {
             let audio = Audio { pcm: &pcm, skip, word_ends: &word_ends };
-            return self.finalize(text, t.lang, start_ms, self.pos_ms, audio, mt, emit);
+            self.finalize(text, t.lang, start_ms, self.pos_ms, audio, jobs);
+            return Ok(());
         }
         // Where the draft's own audio starts in `pcm`.
         let mut draft_from = skip;
@@ -389,7 +427,7 @@ impl Session {
             let (head, tail) = (text[..b].trim().to_string(), text[b..].trim().to_string());
             let head_words: Vec<_> = word_ends.iter().copied().filter(|&(o, _)| o <= b).collect();
             let audio = Audio { pcm: &pcm[..end], skip, word_ends: &head_words };
-            self.finalize(head.clone(), t.lang.clone(), start_ms, ago(pcm.len() - end), audio, mt, emit)?;
+            self.finalize(head.clone(), t.lang.clone(), start_ms, ago(pcm.len() - end), audio, jobs);
             let cut = end.saturating_sub(RATE);
             if stable.is_none() {
                 // A change of speaker: cut right there. Hearing a second again only works when the words are
@@ -417,18 +455,13 @@ impl Session {
             text = tail;
         }
         self.prev = Some(text.clone());
-        // Not final yet: show a draft translation under the same id. The source is sent together with it,
-        // because a caption without a translation would blank the previous draft in the overlay.
-        // A draft of an unfinished fragment can come back empty or as just "…"; showing it would replace a readable one.
+        // Not final yet: a draft under the same id.
         if !has_words(&text) {
             return Ok(());
         }
-        let translation = self.translate(&text, &t.lang, mt, &mut |_| {})?;
-        if has_words(&translation) {
-            let speaker = self.draft_speaker(&pcm[draft_from.min(pcm.len())..]);
-            let color = speaker.and_then(|s| self.speakers.color(s));
-            emit(Caption { id: self.next_id, stage: Stage::Partial, lang: t.lang, source: text, translation, speaker, color });
-        }
+        let speaker = self.draft_speaker(&pcm[draft_from.min(pcm.len())..]);
+        let color = speaker.and_then(|s| self.speakers.color(s));
+        jobs(Job::Draft(Caption { id: self.next_id, stage: Stage::Partial, lang: t.lang, source: text, translation: String::new(), speaker, color }));
         Ok(())
     }
 
@@ -529,30 +562,10 @@ impl Session {
         self.committed
     }
 
-    fn translate(&self, text: &str, lang: &str, mt: &mut dyn Translator, on_piece: &mut dyn FnMut(&str)) -> Result<String, String> {
-        // Whisper reports "zh" while PLaMo's target codes are "zh-hans" / "zh-hant", so compare the base language.
-        let base = |code: &str| code.split('-').next().unwrap_or(code).to_string();
-        let target = if base(lang) == base(&self.cfg.target_lang) { &self.cfg.alt_target_lang } else { &self.cfg.target_lang };
-        // Only matching entries, so a long glossary neither bloats the prompt nor leaks unrelated terms.
-        let glossary: Vec<_> = self.cfg.glossary.iter().filter(|(s, _)| text.contains(s.as_str())).cloned().collect();
-        let req = TranslateRequest {
-            text,
-            // PLaMo has no plain "zh" code, and Whisper cannot tell Simplified from Traditional; let PLaMo detect it.
-            source_lang: (lang != "zh").then_some(lang),
-            target_lang: target,
-            form: if target == "ja" { self.cfg.form } else { None },
-            context: Some(&self.cfg.topic),
-            history: if self.cfg.use_context { &self.history } else { &[] },
-            glossary: &glossary,
-        };
-        Ok(mt.translate(&req, on_piece)?.trim().to_string())
-    }
-
     /// One caption per sentence: the first replaces the draft (same id), the rest follow with new ids.
     /// History timestamps are spread over the utterance by sentence length.
     /// Each sentence's audio, from the word times (or by length without them), labels its speaker.
-    #[allow(clippy::too_many_arguments)]
-    fn finalize(&mut self, text: String, lang: String, start_ms: u64, end_ms: u64, audio: Audio, mt: &mut dyn Translator, emit: &mut dyn FnMut(Caption)) -> Result<(), String> {
+    fn finalize(&mut self, text: String, lang: String, start_ms: u64, end_ms: u64, audio: Audio, jobs: &mut dyn FnMut(Job)) {
         let sentences = split_sentences(&punctuate(&text, &lang));
         let total: usize = sentences.iter().map(|s| s.chars().count()).sum::<usize>().max(1);
         let span = end_ms.saturating_sub(start_ms);
@@ -573,22 +586,68 @@ impl Session {
             done += source.chars().count();
             let to = start_ms + span * done as u64 / total as u64;
             let color = speaker.and_then(|s| self.speakers.color(s));
-            let mut cap = Caption { id: self.next_id, stage: Stage::Streaming, lang: lang.clone(), source, translation: String::new(), speaker, color };
-            let mut acc = String::new();
-            cap.translation = self.translate(&cap.source, &cap.lang, mt, &mut |piece| {
-                acc.push_str(piece);
-                emit(Caption { translation: acc.clone(), ..cap.clone() });
-            })?;
-            cap.stage = Stage::Final;
-            emit(cap.clone());
+            self.last_sentence.clone_from(&source);
+            jobs(Job::Sentence(Caption { id: self.next_id, stage: Stage::Streaming, lang: lang.clone(), source, translation: String::new(), speaker, color }, from, to));
             self.next_id += 1;
-            self.entries.push(Entry { start_ms: from, end_ms: to, lang: cap.lang, source: cap.source.clone(), translation: cap.translation.clone(), speaker });
-            self.history.push((cap.source, cap.translation));
-            if self.history.len() > HISTORY {
-                self.history.remove(0);
+        }
+    }
+}
+
+/// The translating half of a session: translates `Session::recognize`'s jobs in order and keeps the record.
+#[derive(Default)]
+pub struct Translation {
+    /// The committed sentences with their translations.
+    pub entries: Vec<Entry>,
+    /// The last sentences and their translations, the translator's context.
+    history: Vec<(String, String)>,
+}
+
+impl Translation {
+    /// A draft is shown once translated, unless its translation is empty or just "…" (that would replace a readable
+    /// one). A sentence's translation streams in, then the sentence is recorded and becomes context for the next ones.
+    pub fn run(&mut self, cfg: &SessionConfig, job: Job, mt: &mut dyn Translator, emit: &mut dyn FnMut(Caption)) -> Result<(), String> {
+        match job {
+            Job::Draft(mut cap) => {
+                cap.translation = self.translate(cfg, &cap.source, &cap.lang, mt, &mut |_| {})?;
+                if has_words(&cap.translation) {
+                    emit(cap);
+                }
+            }
+            Job::Sentence(mut cap, start_ms, end_ms) => {
+                let mut acc = String::new();
+                cap.translation = self.translate(cfg, &cap.source, &cap.lang, mt, &mut |piece| {
+                    acc.push_str(piece);
+                    emit(Caption { translation: acc.clone(), ..cap.clone() });
+                })?;
+                cap.stage = Stage::Final;
+                emit(cap.clone());
+                self.entries.push(Entry { start_ms, end_ms, lang: cap.lang, source: cap.source.clone(), translation: cap.translation.clone(), speaker: cap.speaker });
+                self.history.push((cap.source, cap.translation));
+                if self.history.len() > HISTORY {
+                    self.history.remove(0);
+                }
             }
         }
         Ok(())
+    }
+
+    fn translate(&self, cfg: &SessionConfig, text: &str, lang: &str, mt: &mut dyn Translator, on_piece: &mut dyn FnMut(&str)) -> Result<String, String> {
+        // Whisper reports "zh" while PLaMo's target codes are "zh-hans" / "zh-hant", so compare the base language.
+        let base = |code: &str| code.split('-').next().unwrap_or(code).to_string();
+        let target = if base(lang) == base(&cfg.target_lang) { &cfg.alt_target_lang } else { &cfg.target_lang };
+        // Only matching entries, so a long glossary neither bloats the prompt nor leaks unrelated terms.
+        let glossary: Vec<_> = cfg.glossary.iter().filter(|(s, _)| text.contains(s.as_str())).cloned().collect();
+        let req = TranslateRequest {
+            text,
+            // PLaMo has no plain "zh" code, and Whisper cannot tell Simplified from Traditional; let PLaMo detect it.
+            source_lang: (lang != "zh").then_some(lang),
+            target_lang: target,
+            form: if target == "ja" { cfg.form } else { None },
+            context: Some(&cfg.topic),
+            history: if cfg.use_context { &self.history } else { &[] },
+            glossary: &glossary,
+        };
+        Ok(mt.translate(&req, on_piece)?.trim().to_string())
     }
 }
 
@@ -645,7 +704,7 @@ mod tests {
         assert_eq!(stages, [Stage::Streaming, Stage::Streaming, Stage::Final, Stage::Streaming, Stage::Streaming, Stage::Final]);
         assert_eq!(caps[1].translation, "訳文");
         assert!(mt.0[0].starts_with("en>ja h0") && mt.0[1].starts_with("ja>en h1"), "hallucination dropped; English speech is already the target so it goes to the alternate language, Japanese speech to the target, with context: {:?}", mt.0);
-        assert_eq!(s.entries.len(), 2);
+        assert_eq!(s.entries().len(), 2);
     }
 
     #[test]
@@ -665,7 +724,7 @@ mod tests {
         s.handle(Event::Partial { pcm: vec![0.0; SEC], start: 0 }, &mut asr(vec!["Hello"]), &mut FakeMt(vec![]), &mut |c| caps.push(c)).unwrap();
         assert_eq!(caps.len(), 1, "no caption with an empty translation, which would blank the previous draft");
         assert!(caps[0].source == "Hello" && caps[0].translation == "訳文" && caps[0].stage == Stage::Partial);
-        assert!(s.entries.is_empty());
+        assert!(s.entries().is_empty());
     }
 
     /// Returns scripted translations in one piece.
@@ -696,7 +755,7 @@ mod tests {
         for _ in 0..3 {
             fin(&mut s, &mut a, &mut mt, &mut caps);
         }
-        let sources: Vec<_> = s.entries.iter().map(|e| e.source.as_str()).collect();
+        let sources: Vec<_> = s.entries().iter().map(|e| e.source.as_str()).collect();
         assert_eq!(sources, ["So when you blink.", "you should already be behind them.", "この設定を変えるのが早すぎます。"]);
         assert_eq!(a.1[1], "So when you blink.", "Whisper sees a punctuated prompt and keeps punctuating");
         assert!(caps.iter().all(|c| c.stage != Stage::Partial), "a final is not shown as a held draft");
@@ -713,16 +772,39 @@ mod tests {
         // FakeAsr: one word per second. The sentence ends at 4 s, so the cut is at 3 s and "friend." is heard again.
         let mut a = asr(vec!["Hello there my friend. How", "Hello there, my friend. How are you", "friend. How are you doing today?"]);
         part(&mut s, &mut a, &mut caps);
-        assert!(s.entries.is_empty(), "one partial alone commits nothing");
+        assert!(s.entries().is_empty(), "one partial alone commits nothing");
         part(&mut s, &mut a, &mut caps);
-        assert_eq!(s.entries.iter().map(|e| e.source.as_str()).collect::<Vec<_>>(), ["Hello there, my friend."]);
+        assert_eq!(s.entries().iter().map(|e| e.source.as_str()).collect::<Vec<_>>(), ["Hello there, my friend."]);
         assert_eq!((s.committed(), s.overlap.as_deref(), s.early_commits), (3 * SEC, Some("friend."), 1));
         let last = caps.last().unwrap();
         assert!(last.stage == Stage::Partial && last.source == "How are you" && last.id == 1, "the rest is a new draft");
         s.handle(Event::Final { pcm: vec![0.0; 6 * SEC], start: 0 }, &mut a, &mut FakeMt(vec![]), &mut |c| caps.push(c)).unwrap();
-        let sources: Vec<_> = s.entries.iter().map(|e| e.source.as_str()).collect();
+        let sources: Vec<_> = s.entries().iter().map(|e| e.source.as_str()).collect();
         assert_eq!(sources, ["Hello there, my friend.", "How are you doing today?"], "the repeated word is dropped");
         assert_eq!(s.handle(Event::Final { pcm: vec![0.0; 2 * SEC], start: 0 }, &mut a, &mut FakeMt(vec![]), &mut |_| {}), Ok(()), "audio that is all committed is skipped");
+    }
+
+    #[test]
+    fn recognition_hands_out_untranslated_jobs_and_translation_records_them_in_order() {
+        let mut s = Session::new(SessionConfig::default());
+        let mut jobs = vec![];
+        let mut a = asr(vec!["Hello there my friend. How", "Hello there, my friend. How are you", "friend. How are you doing today?"]);
+        for _ in 0..2 {
+            s.recognize(Event::Partial { pcm: vec![0.0; 4 * SEC], start: 0 }, &mut a, &mut |j| jobs.push(j)).unwrap();
+        }
+        s.recognize(Event::Final { pcm: vec![0.0; 6 * SEC], start: 0 }, &mut a, &mut |j| jobs.push(j)).unwrap();
+        let got: Vec<_> = jobs.iter().map(|j| (j.is_draft(), j.caption().id, j.caption().source.as_str())).collect();
+        assert_eq!(got, [(true, 0, "Hello there my friend. How"), (false, 0, "Hello there, my friend."), (true, 1, "How are you"), (false, 1, "How are you doing today?")]);
+        assert!(jobs.iter().all(|j| j.caption().translation.is_empty()));
+        assert_eq!(a.1[2], "Hello there, my friend.", "a committed sentence is the next prompt before it is translated");
+        assert!(s.entries().is_empty(), "nothing is recorded before it is translated");
+        let (mut tr, mut mt, mut caps) = (Translation::default(), FakeMt(vec![]), vec![]);
+        for j in jobs.into_iter().filter(|j| !j.is_draft()) {
+            tr.run(&s.cfg, j, &mut mt, &mut |c| caps.push(c)).unwrap();
+        }
+        assert_eq!(tr.entries.iter().map(|e| e.source.as_str()).collect::<Vec<_>>(), ["Hello there, my friend.", "How are you doing today?"]);
+        assert!(mt.0[1].contains(" h1 "), "the first sentence is the second one's context: {:?}", mt.0);
+        assert_eq!(caps.iter().filter(|c| c.stage == Stage::Final).map(|c| c.id).collect::<Vec<_>>(), [0, 1]);
     }
 
     #[test]
@@ -735,7 +817,7 @@ mod tests {
         part(&mut s, &mut a, &mut caps);
         assert_eq!((s.committed(), s.overlap.as_deref()), (7 * SEC / 4, Some("います。")), "not at the end of the partial's audio (#78)");
         s.handle(Event::Final { pcm: vec![0.0; 6 * SEC], start: 0 }, &mut a, &mut FakeMt(vec![]), &mut |c| caps.push(c)).unwrap();
-        let sources: Vec<_> = s.entries.iter().map(|e| e.source.as_str()).collect();
+        let sources: Vec<_> = s.entries().iter().map(|e| e.source.as_str()).collect();
         assert_eq!(sources, ["ありがとうございます。", "まず、来月の納品です。"]);
     }
 
@@ -747,7 +829,7 @@ mod tests {
         let mut a = asr(vec!["Hello there my friend. How", "Hello there, my friend. How are you"]);
         part(&mut s, &mut a, &mut caps);
         part(&mut s, &mut a, &mut caps);
-        assert!(s.entries.is_empty() && s.committed() == 0);
+        assert!(s.entries().is_empty() && s.committed() == 0);
     }
 
     #[test]
@@ -763,13 +845,13 @@ mod tests {
         let (mut a, mut mt, mut caps) = (asr(vec!["The tank is already in there. Get ready to go in here. Same way? Then go around with the tank"]), FakeMt(vec![]), vec![]);
         s.tick(10 * SEC);
         fin(&mut s, &mut a, &mut mt, &mut caps);
-        let sources: Vec<_> = s.entries.iter().map(|e| e.source.as_str()).collect();
+        let sources: Vec<_> = s.entries().iter().map(|e| e.source.as_str()).collect();
         assert_eq!(sources, ["The tank is already in there.", "Get ready to go in here.", "Same way? Then go around with the tank."], "a short sentence joins the next one");
         let finals: Vec<_> = caps.iter().filter(|c| c.stage == Stage::Final).map(|c| c.id).collect();
         assert_eq!(finals, [0, 1, 2], "the first sentence replaces the draft, the rest get their own captions");
         assert_eq!(mt.0.len(), 3, "each sentence is translated on its own");
         assert!(mt.0[1].contains(" h1 ") && mt.0[2].contains(" h2 "), "earlier sentences are context: {:?}", mt.0);
-        let spans: Vec<_> = s.entries.iter().map(|e| (e.start_ms, e.end_ms)).collect();
+        let spans: Vec<_> = s.entries().iter().map(|e| (e.start_ms, e.end_ms)).collect();
         assert_eq!((spans[0].0, spans[2].1), (9000, 10000), "the utterance's span is shared out");
         assert!(spans.windows(2).all(|w| w[0].1 == w[1].0 && w[0].0 < w[0].1), "{spans:?}");
     }
@@ -824,7 +906,7 @@ mod tests {
         fin(&mut s, &mut a, &mut mt, &mut caps);
         assert_eq!(mt.0[0], r#"en>ja h0 Hello there. [] """#, "the first utterance uses the old settings");
         assert_eq!(mt.0[1], r#"en>ko h0 The dots connect. ["dots"] "a lecture""#, "the new alternate language, context flag, glossary and topic apply right away");
-        assert_eq!(s.entries.len(), 2, "the entries recorded before the change are kept");
+        assert_eq!(s.entries().len(), 2, "the entries recorded before the change are kept");
     }
 
     #[test]
@@ -890,12 +972,12 @@ mod tests {
         let mut a = asr(vec!["Hello there my friend. Yes I agree with that.", "And a third one here."]);
         let pcm = voices(&[(0.1, 4), (0.2, 5)]);
         s.handle(Event::Final { pcm, start: 0 }, &mut a, &mut FakeMt(vec![]), &mut |c| caps.push(c)).unwrap();
-        let who: Vec<_> = s.entries.iter().map(|e| e.speaker).collect();
+        let who: Vec<_> = s.entries().iter().map(|e| e.speaker).collect();
         assert_eq!(who, [Some(0), Some(1)]);
         assert!(caps.iter().filter(|c| c.stage == Stage::Final).map(|c| c.speaker).eq([Some(0), Some(1)]));
         // A later utterance by the first voice gets the first id back.
         s.handle(Event::Final { pcm: voices(&[(0.1, 5)]), start: 9 * SEC }, &mut a, &mut FakeMt(vec![]), &mut |c| caps.push(c)).unwrap();
-        assert_eq!(s.entries[2].speaker, Some(0));
+        assert_eq!(s.entries()[2].speaker, Some(0));
     }
 
     #[test]
@@ -917,10 +999,10 @@ mod tests {
         for _ in 0..2 {
             s.handle(Event::Partial { pcm: pcm.clone(), start: 0 }, &mut a, &mut FakeMt(vec![]), &mut |c| caps.push(c)).unwrap();
         }
-        assert_eq!(s.entries[0].speaker, Some(0), "the head is the audio up to its last word");
+        assert_eq!(s.entries()[0].speaker, Some(0), "the head is the audio up to its last word");
         // The final starts at the cut (3 s); "friend." (to 1 s in) was the first speaker's and is left out.
         s.handle(Event::Final { pcm: voices(&[(0.1, 1), (0.2, 5)]), start: 3 * SEC }, &mut a, &mut FakeMt(vec![]), &mut |c| caps.push(c)).unwrap();
-        assert_eq!(s.entries[1].speaker, Some(1));
+        assert_eq!(s.entries()[1].speaker, Some(1));
     }
 
     #[test]
@@ -971,7 +1053,7 @@ mod tests {
         assert_eq!(s.speaker_commits, 0);
         s.handle(Event::Partial { pcm: voices(&[(0.1, 5), (0.2, 3)]), start: 3 * SEC }, &mut a, &mut FakeMt(vec![]), &mut |c| caps.push(c)).unwrap();
         assert_eq!(s.speaker_commits, 1);
-        let committed: Vec<_> = s.entries.iter().map(|e| (e.source.as_str(), e.speaker)).collect();
+        let committed: Vec<_> = s.entries().iter().map(|e| (e.source.as_str(), e.speaker)).collect();
         assert_eq!(committed, [("Hello there.", Some(0)), ("so I was going to.", Some(0))], "cut at the last word end before the change (5 s)");
         assert_eq!(s.committed(), 3 * SEC + 5 * SEC, "cut right at it, nothing heard again");
         assert!(s.segment_s > 0.0);
@@ -992,7 +1074,7 @@ mod tests {
         s.handle(Event::Partial { pcm: voices(&[(0.1, 5), (0.2, 2)]), start: 3 * SEC }, &mut a, &mut FakeMt(vec![]), &mut |_| {}).unwrap();
         s.handle(Event::Partial { pcm: voices(&[(0.1, 5), (0.2, 3)]), start: 3 * SEC }, &mut a, &mut FakeMt(vec![]), &mut |_| {}).unwrap();
         assert_eq!(s.speaker_commits, 1);
-        assert_eq!(s.entries[1].source, "so I was going to.");
+        assert_eq!(s.entries()[1].source, "so I was going to.");
     }
 
     /// Scripted texts with word end times in seconds.
@@ -1057,6 +1139,6 @@ mod tests {
         for _ in 0..2 {
             s.handle(Event::Partial { pcm: voices(&[(0.1, 8), (0.2, 1), (0.1, 1)]), start: 3 * SEC }, &mut a, &mut FakeMt(vec![]), &mut |_| {}).unwrap();
         }
-        assert_eq!((s.speaker_commits, s.entries.len()), (0, 1));
+        assert_eq!((s.speaker_commits, s.entries().len()), (0, 1));
     }
 }

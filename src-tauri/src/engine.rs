@@ -719,7 +719,7 @@ mod tests {
                 t0.elapsed().as_secs_f64()
             });
             r.final_delays.sort_by(f64::total_cmp);
-            let join = |f: fn(&overlaysubs_core::export::Entry) -> &str| s.entries.iter().map(f).collect::<Vec<_>>().join(" ");
+            let join = |f: fn(&overlaysubs_core::export::Entry) -> &str| s.entries().iter().map(f).collect::<Vec<_>>().join(" ");
             let (source, translation) = (join(|e| &e.source), join(|e| &e.translation));
             let audio_s = pcm.len() as f64 / 16_000.0;
             let reference = |ext: &str, got: &str| std::fs::read_to_string(path.with_extension(ext)).ok().map(|want| cer(&want, got));

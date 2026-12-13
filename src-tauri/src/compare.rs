@@ -95,15 +95,15 @@ fn run(pcm: &[f32], mode: &str, vad_path: &str, asr: &mut Whisper, mt: &mut Plam
                 }
                 s.tick(epos - seen);
                 seen = epos;
-                let (entries0, early0) = (s.entries.len(), s.early_commits);
+                let (entries0, early0) = (s.entries().len(), s.early_commits);
                 let t0 = Instant::now();
                 let mut caps: Vec<Caption> = vec![];
                 s.handle(ev, asr, mt, &mut |c| caps.push(c)).unwrap();
                 let took = t0.elapsed().as_secs_f64();
                 now += took;
                 busy += took;
-                if s.entries.len() > entries0 {
-                    let new = &s.entries[entries0..];
+                if s.entries().len() > entries0 {
+                    let new = &s.entries()[entries0..];
                     commits.push(Commit {
                         at: now,
                         early: s.early_commits > early0,
@@ -124,7 +124,7 @@ fn run(pcm: &[f32], mode: &str, vad_path: &str, asr: &mut Whisper, mt: &mut Plam
             pending_commit = Some((now, s.committed()));
         }
     }
-    let source = s.entries.iter().map(|e| e.source.as_str()).collect::<Vec<_>>().join(" ");
+    let source = s.entries().iter().map(|e| e.source.as_str()).collect::<Vec<_>>().join(" ");
     Run { mode: mode.to_string(), longest, load: busy / (pcm.len() as f64 / 16_000.0), commits, drafts_before_commit, source, final_ends }
 }
 

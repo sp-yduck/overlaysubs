@@ -95,8 +95,11 @@ function previewHtml() {
     .join("");
 }
 
-/** Captions with a readable translation, in arrival order. */
-const readable = () => [...caps.values()].filter((c) => hasWords(c.translation));
+/** A caption is shown once it has a translation, or right away with the source shown: its words come before the
+ *  translation does. */
+const shows = (c) => hasWords(c.translation) || (cfg.showSource && hasWords(c.source));
+/** Captions to show, in arrival order. */
+const readable = () => [...caps.values()].filter(shows);
 
 function draw() {
   const now = Date.now();
@@ -118,7 +121,7 @@ function draw() {
 
   const entries = readable();
   const shown = frozen
-    ? frozen.map((id) => caps.get(id)).filter((c) => c && hasWords(c.translation))
+    ? frozen.map((id) => caps.get(id)).filter((c) => c && shows(c))
     : entries.slice(-cfg.lines);
   const html = shown.length ? shown.map((c) => captionHtml(c)).join("") : preview ? previewHtml() : "";
   if (html !== lastHtml) {

@@ -15,13 +15,13 @@ use overlaysubs_core::browser_source;
 use overlaysubs_core::export::{self, Entry};
 use overlaysubs_core::logfile::{self, LogFile};
 use overlaysubs_core::registry::{Registry, Selection};
-use overlaysubs_core::session::{Asr, Caption, Session, SessionConfig, Translator};
+use overlaysubs_core::session::{Caption, Job, Session, SessionConfig, Stage, Translation, Translator};
 use overlaysubs_core::tier::{self, Hardware, Tier};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -114,10 +114,11 @@ struct EngineConfig {
     gpu_layers: u32,
 }
 
+/// Each engine is locked on its own, so a session can recognize and translate at the same time.
 struct Engines {
     cfg: EngineConfig,
-    asr: engine::Whisper,
-    mt: engine::Plamo,
+    asr: Mutex<engine::Whisper>,
+    mt: Mutex<engine::Plamo>,
 }
 
 struct Running {
@@ -134,7 +135,8 @@ struct App {
     /// Shared with the session thread, which copies `session` from it before every utterance so
     /// that edits made on the Translate page apply without stopping and starting again.
     settings: Arc<Mutex<Settings>>,
-    engines: Arc<Mutex<Option<Engines>>>,
+    /// Read-locked by a session for each job; replaced or dropped (write lock) between jobs.
+    engines: Arc<RwLock<Option<Engines>>>,
     running: Mutex<Option<Running>>,
     history: Arc<Mutex<Vec<Entry>>>,
     /// Transient: the overlay starts hidden and is not persisted across launches.
@@ -387,7 +389,7 @@ async fn download(app: AppHandle, ids: Vec<String>) -> Result<(), String> {
 fn delete_model(app: AppHandle, st: State<App>, id: String) -> Result<(), String> {
     let s = st.settings.lock().unwrap().clone();
     let m = registry(&app)?.get(&id).cloned().ok_or("unknown model")?;
-    let mut eng = st.engines.lock().unwrap();
+    let mut eng = st.engines.write().unwrap();
     if eng.as_ref().is_some_and(|e| [&e.cfg.ids.asr, &e.cfg.ids.translator, &e.cfg.ids.vad].contains(&&id)) {
         *eng = None;
     }
@@ -412,7 +414,7 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
         // llama.cpp takes a layer count rather than a flag: all layers on the GPU, or none.
         gpu_layers: if s.translator_device.uses_gpu(gpu) { 999 } else { 0 },
     };
-    let mut eng = st.engines.lock().unwrap();
+    let mut eng = st.engines.write().unwrap();
     // Compare the requested config: after a CPU fallback the loaded engines are on the CPU but a
     // machine whose GPU driver is broken must not retry the GPU load on every launch.
     if eng.as_ref().is_some_and(|e| e.cfg == cfg) {
@@ -422,7 +424,7 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
     log::info!("loading models {:?}, asr_gpu {}, gpu_layers {}", cfg.ids, cfg.asr_gpu, cfg.gpu_layers);
     let (asr, mt) = load_engines(app, &s, &cfg)?;
     log::info!("models loaded");
-    *eng = Some(Engines { cfg, asr, mt });
+    *eng = Some(Engines { cfg, asr: Mutex::new(asr), mt: Mutex::new(mt) });
     Ok(())
 }
 
@@ -468,19 +470,19 @@ async fn benchmark(app: AppHandle) -> Result<Bench, String> {
         // then the engines lock, so keeping that order here avoids an inversion if a session starts
         // while the benchmark runs.
         let cur = st.settings.lock().unwrap().tier.unwrap_or(Tier::Mid);
-        let mut eng = st.engines.lock().unwrap();
-        let e = eng.as_mut().unwrap();
+        let eng = st.engines.read().unwrap();
+        let e = eng.as_ref().unwrap();
         let secs = 5.0;
         let clip: Vec<f32> = (0..(16_000.0 * secs) as usize).map(|i| (i as f32 * 0.05).sin() * 0.2).collect();
         let t0 = Instant::now();
-        e.asr.bench(&clip)?;
+        e.asr.lock().unwrap().bench(&clip)?;
         let req = overlaysubs_core::pfml::TranslateRequest {
             text: "The meeting has been moved to next Monday, so please update your calendar.",
             source_lang: Some("en"),
             target_lang: "ja",
             ..Default::default()
         };
-        e.mt.translate(&req, &mut |_| {})?;
+        e.mt.lock().unwrap().translate(&req, &mut |_| {})?;
         let took = t0.elapsed().as_secs_f32();
         let downgraded_to = match (tier::too_slow(took, secs), cur.lower()) {
             (true, Some(t)) => Some(Detected { hardware: hw::cached_or_detect(&config_dir(&app)), tier: t, selection: registry(&app)?.defaults(t).unwrap() }),
@@ -512,7 +514,7 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
     let (audio_tx, audio_rx) = mpsc::channel::<Vec<f32>>();
     let (ev_tx, ev_rx) = mpsc::channel::<(Event, usize)>();
     let (stop_tx, stop_rx) = mpsc::channel::<()>();
-    let mut vad = engine::Silero::load(&st.engines.lock().unwrap().as_ref().unwrap().asr.vad_path)?;
+    let mut vad = engine::Silero::load(&st.engines.read().unwrap().as_ref().unwrap().asr.lock().unwrap().vad_path)?;
     let cap = capture::start(&s.source, audio_tx)?;
     let vad_app = app.clone();
     // Stream position the session has committed up to, so the endpointer drops that audio.
@@ -543,6 +545,44 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
     let emit_app = app.clone();
     let source_hub = st.source_hub.clone();
     let session_id = st.session_seq.fetch_add(1, Ordering::SeqCst) + 1;
+    // Recognition and translation run on threads of their own: each draft's and sentence's words are shown as soon
+    // as they are recognized, and recognizing the next words never waits for a translation.
+    let (job_tx, job_rx) = mpsc::channel::<Job>();
+    // The draft on screen. A translation can finish after newer words of its draft are shown: it goes under the
+    // newest draft of its caption, or is dropped once that caption is committed, so older words never come back.
+    // Both threads show drafts while holding it, which keeps them in order.
+    let draft = Arc::new(Mutex::new(None::<Caption>));
+    let translator = {
+        let (engines, history, live_settings, app, hub, draft) = (engines.clone(), history.clone(), live_settings.clone(), app.clone(), source_hub.clone(), draft.clone());
+        std::thread::spawn(move || {
+            let mut tr = Translation::default();
+            let mut show = |c: Caption| match c.stage {
+                Stage::Partial => {
+                    let d = draft.lock().unwrap();
+                    if let Some(d) = d.as_ref().filter(|d| d.id == c.id) {
+                        show_caption(&app, &hub, &Caption { translation: c.translation, ..d.clone() });
+                    }
+                }
+                _ => show_caption(&app, &hub, &c),
+            };
+            // Ends once recognition stops and every sentence recognized so far is translated.
+            while let Ok(first) = job_rx.recv() {
+                // Copied for every batch, as recognition does below, so a settings change applies without a restart.
+                let cfg = live_settings.lock().unwrap_or_else(|e| e.into_inner()).session.clone();
+                // Every sentence is translated, a draft only when nothing newer waits.
+                let batch: Vec<_> = std::iter::once(first).chain(job_rx.try_iter()).collect();
+                let n = batch.len();
+                for job in batch.into_iter().enumerate().filter(|(i, j)| !j.is_draft() || *i == n - 1).map(|(_, j)| j) {
+                    let g = engines.read().unwrap();
+                    let Some(e) = g.as_ref() else { return };
+                    if let Err(err) = tr.run(&cfg, job, &mut *e.mt.lock().unwrap(), &mut show) {
+                        report(&app, err);
+                    }
+                }
+                *history.lock().unwrap() = tr.entries.clone();
+            }
+        })
+    };
     let session_thread = std::thread::spawn(move || {
         let mut session = Session::new(s.session.clone());
         #[cfg(feature = "diarize")]
@@ -550,16 +590,19 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
             load_speaker_models(&emit_app, &s, &mut session);
         }
         let mut seen = 0;
-        let mut emit = |c: Caption| {
-            let _ = emit_app.emit("caption", &c);
-            source_hub.send("caption", &serde_json::to_string(&c).unwrap());
+        // Shown at once, without the translation.
+        let mut hand_over = |job: Job| {
+            let mut d = draft.lock().unwrap();
+            show_caption(&emit_app, &source_hub, job.caption());
+            *d = job.is_draft().then(|| job.caption().clone());
+            let _ = job_tx.send(job);
         };
-        loop {
+        'run: loop {
             let stopping = stop_rx.try_recv().is_ok();
             let next = if stopping { None } else { ev_rx.recv_timeout(std::time::Duration::from_millis(200)).ok() };
             let Some(first) = next else {
                 if stopping {
-                    return;
+                    break;
                 }
                 continue;
             };
@@ -577,16 +620,17 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
             for (ev, pos) in batch {
                 session.tick(pos - seen);
                 seen = pos;
-                let mut g = engines.lock().unwrap();
-                let Some(e) = g.as_mut() else { return };
-                let (asr, mt): (&mut dyn Asr, &mut dyn Translator) = (&mut e.asr, &mut e.mt);
-                if let Err(err) = session.handle(ev, asr, mt, &mut emit) {
+                let g = engines.read().unwrap();
+                let Some(e) = g.as_ref() else { break 'run };
+                if let Err(err) = session.recognize(ev, &mut *e.asr.lock().unwrap(), &mut hand_over) {
                     report(&emit_app, err);
                 }
                 committed.store(session.committed(), Ordering::SeqCst);
             }
-            *history.lock().unwrap() = session.entries.clone();
         }
+        // Wait for the translations of the sentences recognized so far, so the overlay is hidden only after them.
+        drop(job_tx);
+        let _ = translator.join();
     });
     *st.running.lock().unwrap() = Some(Running { _capture: cap, stop_tx, id: session_id, session: session_thread });
     st.overlay_hide_pending.store(false, Ordering::SeqCst);
@@ -659,6 +703,12 @@ fn toggle(app: &AppHandle) {
     if let Err(e) = r {
         report(app, e);
     }
+}
+
+/// Shows a caption in the overlay and the browser source.
+fn show_caption(app: &AppHandle, hub: &browser_source::Hub, c: &Caption) {
+    let _ = app.emit("caption", c);
+    hub.send("caption", &serde_json::to_string(c).unwrap());
 }
 
 /// Shows an error that no command returns (a hotkey press, a session thread) as a toast, and logs it.
@@ -1170,7 +1220,7 @@ fn main() {
             // Free the models before the process exits. ggml's Metal backend aborts in its exit-time cleanup
             // (ggml_metal_rsets_free) while a loaded model still holds GPU buffers, so every quit crashed.
             tauri::RunEvent::Exit => {
-                app.state::<App>().engines.lock().unwrap().take();
+                app.state::<App>().engines.write().unwrap().take();
             }
             // A click on the Dock icon. The overlay is on every Space and counts as a visible window, so macOS
             // neither switches to the Space of the settings window nor restores it from the Dock by itself.
