@@ -225,6 +225,15 @@ jobs:
             rm -rf "$dir"
           fi
 
+      # sherpa-onnx-sys's build script unpacks its prebuilt libraries into target/sherpa-onnx-prebuilt and
+      # copies the dylibs to target/release. rust-cache keeps only build/, deps/ and .fingerprint/ of a target
+      # dir, so a restored cache has neither while cargo still counts the build script as done, and the link
+      # fails with "library 'sherpa-onnx-c-api' not found". Cleaning the crate makes its build script run again.
+      # Windows is unaffected: its whole target dir (C:\t) is cached as is.
+      - name: Rerun sherpa-onnx's build script after a cache restore
+        if: runner.os == 'macOS'
+        run: cargo clean --release -p sherpa-onnx-sys
+
       # Install the window's dependencies once; `beforeBuildCommand` then only runs Vite.
       # A clean `npm ci` also proves the lockfile is complete, which a local `npm install` can hide.
       # `npm ci` downloads from the registry host recorded in ui/package-lock.json, and a developer
