@@ -26,6 +26,8 @@ export interface ModelDef {
   langs?: string[]
   /** A license the terms of use do not name. */
   license?: { name: string; url: string }
+  /** More files the model needs (sherpa-onnx models). */
+  extra?: { role: string; size: number }[]
 }
 
 export interface Registry {
