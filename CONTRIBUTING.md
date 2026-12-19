@@ -123,6 +123,7 @@ You can also `cargo install tauri-cli --version "^2" --locked` and use `cargo ta
 - Make `size` and `sha256` match the actual files. Downloads delete the partial file when hash verification fails.
 - Every tier needs a default ASR and translation model (VAD is shared by all tiers). `Registry::parse` validates this at startup.
 - If you change a size, also update the download-size tables in `docs/index.html` and `docs/ja/index.html` (for users) and the tier table in the READMEs.
+- A translation model other than PLaMo needs `"engine": {"type": "chat", "system": "...", "user": "..."}`: llama.cpp formats these messages with the GGUF's chat template, `{target}` becomes the target language's English name and `{text}` the sentence (the user message must contain it). Also give `langs` (the languages it handles, which the Translate page limits the targets to) and `license` (shown on the About page). Add only a model whose chat template llama.cpp recognizes (the app refuses others at load) and that does not write out its reasoning, which would end up in the captions.
 
 ## UI and language
 

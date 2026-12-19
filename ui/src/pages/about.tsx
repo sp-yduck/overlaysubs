@@ -8,6 +8,7 @@ import { SettingRow, SettingsCard } from "@/components/settings-field"
 import { Segmented, Toggle } from "@/components/controls"
 import { useStore } from "@/app/store"
 import { invoke } from "@/lib/bridge"
+import { modelById } from "@/lib/setup"
 import { save as saveDialog } from "@tauri-apps/plugin-dialog"
 
 const APP_VERSION = __APP_VERSION__
@@ -79,6 +80,15 @@ export function AboutPage() {
           <SettingRow label="whisper.cpp · Silero VAD" description="MIT">
             <span />
           </SettingRow>
+          {/* Selected models whose license the terms of use do not name (`license` in models.json). */}
+          {[snapshot.settings.selection?.asr, snapshot.settings.selection?.translator].map((id) => {
+            const m = id ? modelById(snapshot, id) : undefined
+            return m?.license && (
+              <SettingRow key={m.id} label={m.label} description={<a href={m.license.url} className="underline underline-offset-2 hover:text-foreground">{m.license.name}</a>}>
+                <span />
+              </SettingRow>
+            )
+          })}
         </SettingsCard>
       </Section>
 
