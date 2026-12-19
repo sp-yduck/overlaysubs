@@ -38,6 +38,12 @@ fn strip_overlap(overlap: &str, text: &str) -> usize {
 pub trait Asr: Send {
     /// `lang = None` auto-detects. `prompt` biases spelling (glossary terms, previous sentence); may be empty.
     fn transcribe(&mut self, pcm: &[f32], lang: Option<&str>, prompt: &str) -> Result<Transcript, String>;
+
+    /// The speed check's work on a synthetic clip. An engine that skips audio it hears no speech in
+    /// overrides this, so the clip still costs a full decode.
+    fn bench(&mut self, pcm: &[f32]) -> Result<(), String> {
+        self.transcribe(pcm, Some("en"), "").map(|_| ())
+    }
 }
 
 pub trait Translator: Send {

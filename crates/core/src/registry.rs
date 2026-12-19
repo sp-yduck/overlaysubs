@@ -13,6 +13,27 @@ pub enum Kind {
     Segmentation,
 }
 
+/// What runs a model. `models.json` names one only where the kind's original engine does not run the model
+/// (see [`ModelDef::engine`]), so files written before there was a choice keep loading.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum Engine {
+    /// whisper.cpp.
+    Whisper,
+    /// llama.cpp with PLaMo 3 Translate's PFML3 prompt (`pfml`).
+    Pfml,
+}
+
+impl Engine {
+    /// The kind of model this engine runs.
+    fn kind(&self) -> Kind {
+        match self {
+            Engine::Whisper => Kind::Asr,
+            Engine::Pfml => Kind::Translator,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ModelDef {
     pub id: String,
@@ -25,6 +46,22 @@ pub struct ModelDef {
     /// Tiers for which this model is the automatic choice.
     #[serde(default)]
     pub default_for: Vec<Tier>,
+    /// As `models.json` has it; [`ModelDef::engine`] resolves an absent one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    engine: Option<Engine>,
+}
+
+impl ModelDef {
+    /// The engine that runs this model: the one `models.json` names, else the one its kind always had
+    /// (whisper.cpp for speech recognition, PLaMo's prompt for translation). None for the kinds that have
+    /// no choice (VAD and the speaker models).
+    pub fn engine(&self) -> Option<Engine> {
+        self.engine.clone().or(match self.kind {
+            Kind::Asr => Some(Engine::Whisper),
+            Kind::Translator => Some(Engine::Pfml),
+            Kind::Vad | Kind::Speaker | Kind::Segmentation => None,
+        })
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -42,6 +79,12 @@ pub struct Selection {
 impl Registry {
     pub fn parse(json: &str) -> Result<Self, String> {
         let r: Registry = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        // A models.json in the config dir is the user's: refuse a model its engine cannot run here, not at load.
+        for m in &r.models {
+            if let Some(e) = m.engine.as_ref().filter(|e| e.kind() != m.kind) {
+                return Err(format!("models.json: {}: engine {e:?} does not run {:?} models", m.id, m.kind));
+            }
+        }
         for t in [Tier::Cpu, Tier::Low, Tier::Mid, Tier::High] {
             r.defaults(t).ok_or_else(|| format!("models.json has no default for tier {t:?}"))?;
         }
@@ -79,5 +122,27 @@ mod tests {
         for k in [Kind::Speaker, Kind::Segmentation] {
             assert_eq!(r.models.iter().filter(|m| m.kind == k).count(), 1, "one {k:?} model");
         }
+    }
+
+    /// One model of each kind a session needs, the ASR model's entry extended by `asr_extra` (JSON members).
+    fn registry(asr_extra: &str) -> Result<Registry, String> {
+        let model = |id: &str, kind: &str, extra: &str| {
+            format!(r#"{{"id":"{id}","kind":"{kind}","label":"x","url":"https://x","file":"{id}.bin","size":1,"sha256":"x","default_for":["cpu","low","mid","high"]{extra}}}"#)
+        };
+        Registry::parse(&format!(r#"{{"models":[{},{},{}]}}"#, model("a", "asr", asr_extra), model("t", "translator", ""), model("v", "vad", "")))
+    }
+
+    #[test]
+    fn a_model_runs_on_its_kinds_engine_unless_models_json_names_one() {
+        let r = registry("").unwrap();
+        let engines: Vec<_> = ["a", "t", "v"].iter().map(|id| r.get(id).unwrap().engine()).collect();
+        assert_eq!(engines, [Some(Engine::Whisper), Some(Engine::Pfml), None]);
+        assert!(!serde_json::to_string(&r).unwrap().contains("engine"), "the settings window gets the registry as before");
+        let named = registry(r#","engine":{"type":"whisper"}"#).unwrap();
+        assert_eq!(named.get("a").unwrap().engine(), Some(Engine::Whisper));
+        assert!(serde_json::to_string(&named).unwrap().contains(r#""engine":{"type":"whisper"}"#));
+        let err = registry(r#","engine":{"type":"pfml"}"#).unwrap_err();
+        assert!(err.contains("a: engine Pfml does not run Asr models"), "{err}");
+        assert!(registry(r#","engine":{"type":"nope"}"#).is_err(), "an engine this build does not know");
     }
 }

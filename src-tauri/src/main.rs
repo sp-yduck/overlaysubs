@@ -122,8 +122,10 @@ struct EngineConfig {
 
 struct Engines {
     cfg: EngineConfig,
-    asr: engine::Whisper,
-    mt: engine::Plamo,
+    asr: Box<dyn Asr>,
+    mt: Box<dyn Translator>,
+    /// The selected VAD model, which the endpointer loads for each session.
+    vad: PathBuf,
 }
 
 struct Running {
@@ -448,9 +450,9 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
     }
     *eng = None;
     log::info!("loading models {:?}, asr_gpu {}, gpu_layers {}", cfg.ids, cfg.asr_gpu, cfg.gpu_layers);
-    let (asr, mt) = load_engines(app, &s, &cfg)?;
+    let (asr, mt, vad) = load_engines(app, &s, &cfg)?;
     log::info!("models loaded");
-    *eng = Some(Engines { cfg, asr, mt });
+    *eng = Some(Engines { cfg, asr, mt, vad });
     Ok(())
 }
 
@@ -459,25 +461,28 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
 /// would otherwise leave the app unable to start translating at all. Both are retried rather than
 /// the one that failed: the first engine may already hold a GPU context on the backend that just
 /// failed, and a half-GPU/half-CPU pair is harder to reason about than the documented CPU setup.
-fn load_engines(app: &AppHandle, s: &Settings, cfg: &EngineConfig) -> Result<(engine::Whisper, engine::Plamo), String> {
+/// Each model runs on the engine `models.json` gives it (`engine::load_asr` / `load_translator`).
+fn load_engines(app: &AppHandle, s: &Settings, cfg: &EngineConfig) -> Result<(Box<dyn Asr>, Box<dyn Translator>, PathBuf), String> {
     let reg = registry(app)?;
     let dir = models_dir(app, s);
-    let path = |id: &str| reg.get(id).filter(|m| download::present(&dir.join(&m.file), m.size)).map(|m| dir.join(&m.file)).ok_or(format!("model {id} not downloaded"));
-    let (asr, vad, mt) = (path(&cfg.ids.asr)?, path(&cfg.ids.vad)?, path(&cfg.ids.translator)?);
+    let model = |id: &str| reg.get(id).filter(|m| download::present(&dir.join(&m.file), m.size)).ok_or(format!("model {id} not downloaded"));
+    let (asr, vad, mt) = (model(&cfg.ids.asr)?, model(&cfg.ids.vad)?, model(&cfg.ids.translator)?);
+    let vad = dir.join(&vad.file);
     let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
     let load = |asr_gpu: bool, gpu_layers: u32| {
-        let asr = engine::Whisper::load(&asr, &vad, asr_gpu, threads)?;
-        let mt = engine::Plamo::load(&mt, gpu_layers, threads)?;
+        let asr = engine::load_asr(asr, &dir, &vad, asr_gpu, threads)?;
+        let mt = engine::load_translator(mt, &dir, gpu_layers, threads)?;
         Ok::<_, String>((asr, mt))
     };
-    match load(cfg.asr_gpu, cfg.gpu_layers) {
-        Ok(engines) => Ok(engines),
+    let (asr, mt) = match load(cfg.asr_gpu, cfg.gpu_layers) {
+        Ok(engines) => engines,
         Err(gpu_err) if cfg.asr_gpu || cfg.gpu_layers > 0 => {
             log::error!("loading the models with the GPU failed ({gpu_err}); retrying on the CPU");
-            load(false, 0).map_err(|cpu_err| format!("GPU load failed ({gpu_err}), and the CPU retry failed too ({cpu_err})"))
+            load(false, 0).map_err(|cpu_err| format!("GPU load failed ({gpu_err}), and the CPU retry failed too ({cpu_err})"))?
         }
-        Err(err) => Err(err),
-    }
+        Err(err) => return Err(err),
+    };
+    Ok((asr, mt, vad))
 }
 
 #[derive(Serialize)]
@@ -540,7 +545,7 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
     let (audio_tx, audio_rx) = mpsc::channel::<Vec<f32>>();
     let (ev_tx, ev_rx) = mpsc::channel::<(Event, usize)>();
     let (stop_tx, stop_rx) = mpsc::channel::<()>();
-    let mut vad = engine::Silero::load(&st.engines.lock().unwrap().as_ref().unwrap().asr.vad_path)?;
+    let mut vad = engine::Silero::load(&st.engines.lock().unwrap().as_ref().unwrap().vad.to_string_lossy())?;
     let cap = capture::start(&s.source, audio_tx)?;
     let vad_app = app.clone();
     // Stream position the session has committed up to, so the endpointer drops that audio.
@@ -607,7 +612,7 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
                 seen = pos;
                 let mut g = engines.lock().unwrap();
                 let Some(e) = g.as_mut() else { return };
-                let (asr, mt): (&mut dyn Asr, &mut dyn Translator) = (&mut e.asr, &mut e.mt);
+                let (asr, mt) = (e.asr.as_mut(), e.mt.as_mut());
                 if let Err(err) = session.handle(ev, asr, mt, &mut emit) {
                     report(&emit_app, err);
                 }

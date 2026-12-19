@@ -1,6 +1,7 @@
 //! whisper.cpp and llama.cpp adapters for the core `Asr` / `Translator` / `Vad` traits.
 use overlaysubs_core::endpoint::{Vad, FRAME};
 use overlaysubs_core::pfml::{self, TranslateRequest};
+use overlaysubs_core::registry::{Engine, ModelDef};
 use overlaysubs_core::session::{Asr, Transcript, Translator};
 use llama_cpp_2::context::params::LlamaContextParams;
 use llama_cpp_2::llama_backend::LlamaBackend;
@@ -47,6 +48,23 @@ unsafe extern "C" fn llama_log(level: llama_cpp_sys_2::ggml_log_level, text: *co
     }
 }
 
+/// Loads the speech recognition model `m` (its file in `dir`) on the engine that runs it. `vad` is the Silero
+/// model whisper.cpp leaves out the silence inside an utterance with.
+pub fn load_asr(m: &ModelDef, dir: &Path, vad: &Path, use_gpu: bool, threads: usize) -> Result<Box<dyn Asr>, String> {
+    match m.engine() {
+        Some(Engine::Whisper) => Ok(Box::new(Whisper::load(&dir.join(&m.file), vad, use_gpu, threads)?)),
+        Some(Engine::Pfml) | None => Err(format!("{} is not a speech recognition model", m.id)),
+    }
+}
+
+/// Loads the translation model `m` (its file in `dir`) on the engine that runs it.
+pub fn load_translator(m: &ModelDef, dir: &Path, gpu_layers: u32, threads: usize) -> Result<Box<dyn Translator>, String> {
+    match m.engine() {
+        Some(Engine::Pfml) => Ok(Box::new(Plamo::load(&dir.join(&m.file), gpu_layers, threads)?)),
+        Some(Engine::Whisper) | None => Err(format!("{} is not a translation model", m.id)),
+    }
+}
+
 pub struct Whisper {
     pub(crate) ctx: WhisperContext,
     pub vad_path: String,
@@ -85,9 +103,9 @@ fn dtw_preset(file: &str) -> Option<DtwModelPreset> {
     })
 }
 
-impl Whisper {
+impl Asr for Whisper {
     /// Full decode without VAD, so synthetic audio still costs real work.
-    pub fn bench(&mut self, pcm: &[f32]) -> Result<(), String> {
+    fn bench(&mut self, pcm: &[f32]) -> Result<(), String> {
         let mut st = self.ctx.create_state().map_err(|e| e.to_string())?;
         let mut p = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
         p.set_n_threads(self.threads);
@@ -95,9 +113,7 @@ impl Whisper {
         p.set_print_progress(false);
         st.full(p, pcm).map_err(|e| e.to_string())
     }
-}
 
-impl Asr for Whisper {
     fn transcribe(&mut self, pcm: &[f32], lang: Option<&str>, prompt: &str) -> Result<Transcript, String> {
         let mut st = self.ctx.create_state().map_err(|e| e.to_string())?;
         let mut p = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
@@ -499,7 +515,7 @@ mod tests {
     #[test]
     fn every_whisper_model_has_dtw_heads() {
         let reg = Registry::parse(include_str!("../../models.json")).unwrap();
-        let whisper: Vec<_> = reg.models.iter().filter(|m| m.file.starts_with("ggml-") && !m.file.contains("silero")).collect();
+        let whisper: Vec<_> = reg.models.iter().filter(|m| m.engine() == Some(Engine::Whisper)).collect();
         assert!(!whisper.is_empty());
         for m in whisper {
             assert!(dtw_preset(&m.file).is_some(), "{}", m.file);
@@ -525,13 +541,13 @@ mod tests {
         let p = |i: usize| dir.join(&reg.get(ids[i]).unwrap().file);
         // Threads above the core count make ggml's spin barriers thrash (measured 30x slower).
         let threads = std::thread::available_parallelism().unwrap().get();
-        let mut asr = Whisper::load(&p(0), &p(2), false, threads).unwrap();
-        let mut mt = Plamo::load(&p(1), 0, threads).unwrap();
+        let mut asr = load_asr(reg.get(ids[0]).unwrap(), &dir, &p(2), false, threads).unwrap();
+        let mut mt = load_translator(reg.get(ids[1]).unwrap(), &dir, 0, threads).unwrap();
 
         let pcm = wav(std::env::var("OVERLAYSUBS_WAV").unwrap());
         let mut ep = Endpointer::new(EndpointConfig::default());
         let mut evs = vec![];
-        let mut vad = Silero::load(&asr.vad_path).unwrap();
+        let mut vad = Silero::load(&p(2).to_string_lossy()).unwrap();
         ep.push(&pcm, &mut vad, &mut evs).unwrap();
         ep.push(&vec![0.0; 16_000], &mut vad, &mut evs).unwrap();
         let lang = env("OVERLAYSUBS_LANG", "en");
@@ -542,7 +558,7 @@ mod tests {
         let mut finals = vec![];
         for ev in evs.into_iter().filter(|e| e.is_final()) {
             let t0 = std::time::Instant::now();
-            s.handle(ev, &mut asr, &mut mt, &mut |c| if c.stage == Stage::Final { finals.push(c) }).unwrap();
+            s.handle(ev, asr.as_mut(), mt.as_mut(), &mut |c| if c.stage == Stage::Final { finals.push(c) }).unwrap();
             eprintln!("utterance took {:?}", t0.elapsed());
         }
         for c in &finals {
@@ -554,7 +570,7 @@ mod tests {
 
     /// Adds up the time spent inside an engine.
     struct Timed<T>(T, std::time::Duration);
-    impl<T: Asr> Asr for Timed<T> {
+    impl Asr for Timed<Box<dyn Asr>> {
         fn transcribe(&mut self, pcm: &[f32], lang: Option<&str>, prompt: &str) -> Result<Transcript, String> {
             let t0 = std::time::Instant::now();
             let r = self.0.transcribe(pcm, lang, prompt);
@@ -562,7 +578,7 @@ mod tests {
             r
         }
     }
-    impl<T: Translator> Translator for Timed<T> {
+    impl Translator for Timed<Box<dyn Translator>> {
         fn translate(&mut self, req: &TranslateRequest, on_piece: &mut dyn FnMut(&str)) -> Result<String, String> {
             let t0 = std::time::Instant::now();
             let r = self.0.translate(req, on_piece);
@@ -673,8 +689,8 @@ mod tests {
         let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let mem = mem_sampler(stop.clone());
         let threads = std::thread::available_parallelism().unwrap().get();
-        let mut asr = Timed(Whisper::load(&p(0), &p(2), gpu, threads).unwrap(), Duration::ZERO);
-        let mut mt = Timed(Plamo::load(&p(1), if gpu { 999 } else { 0 }, threads).unwrap(), Duration::ZERO);
+        let mut asr = Timed(load_asr(reg.get(&ids[0]).unwrap(), &dir, &p(2), gpu, threads).unwrap(), Duration::ZERO);
+        let mut mt = Timed(load_translator(reg.get(&ids[1]).unwrap(), &dir, if gpu { 999 } else { 0 }, threads).unwrap(), Duration::ZERO);
 
         let input = std::path::PathBuf::from(std::env::var("OVERLAYSUBS_WAV").unwrap());
         let mut wavs = match input.is_dir() {
@@ -687,7 +703,7 @@ mod tests {
         for path in wavs {
             let pcm = wav(&path);
             // 10 ms chunks, as live capture delivers them; a second of silence ends the last utterance.
-            let mut vad = Silero::load(&asr.0.vad_path).unwrap();
+            let mut vad = Silero::load(&p(2).to_string_lossy()).unwrap();
             let mut ep = Endpointer::new(EndpointConfig::default());
             let (mut evs, mut out, mut pos, t0) = (vec![], vec![], 0, Instant::now());
             for chunk in pcm.chunks(160).chain(std::iter::once(&[0.0; 16_000][..])) {
