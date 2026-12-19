@@ -9,6 +9,7 @@ const MODELS = [
   { id: "whisper-large-v3-turbo", kind: "asr", label: "Whisper large-v3-turbo", url: "", file: "a.bin", size: 1624555275, sha256: "", default_for: ["high"] },
   { id: "whisper-large-v3-turbo-q5_0", kind: "asr", label: "Whisper large-v3-turbo (Q5_0)", url: "", file: "b.bin", size: 574041195, sha256: "", default_for: ["mid"] },
   { id: "whisper-medium-q5_0", kind: "asr", label: "Whisper medium (Q5_0)", url: "", file: "c.bin", size: 539212467, sha256: "", default_for: [] },
+  { id: "reazonspeech-k2-v2-int8", kind: "asr", label: "ReazonSpeech k2 v2 (int8)", url: "", file: "r.onnx", size: 154670139, sha256: "", default_for: [], engine: { type: "sherpa" }, extra: [{ role: "decoder", size: 11767836 }, { role: "joiner", size: 2696970 }, { role: "tokens", size: 45754 }], langs: ["ja"], license: { name: "Apache-2.0", url: "https://www.apache.org/licenses/LICENSE-2.0" } },
   { id: "whisper-small", kind: "asr", label: "Whisper small", url: "", file: "d.bin", size: 487601967, sha256: "", default_for: ["low"] },
   { id: "whisper-base", kind: "asr", label: "Whisper base", url: "", file: "e.bin", size: 147951465, sha256: "", default_for: ["cpu"] },
   { id: "plamo-3-translate-31b-q4_k_m", kind: "translator", label: "PLaMo 3 Translate 31B (Q4_K_M)", url: "", file: "f.gguf", size: 19526590304, sha256: "", default_for: [] },

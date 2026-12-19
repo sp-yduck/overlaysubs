@@ -277,7 +277,9 @@ that covers the Whisper and Silero VAD assets is reproduced in [§4
 ("MIT")](#4-license-texts); the PLaMo assets are governed by the PLaMo
 Community License (revised November 9, 2026) linked in the header of this
 document, and the LFM2 asset, downloaded only if you choose that translation
-model, by the LFM Open License v1.0 linked in its row. The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
+model, by the LFM Open License v1.0 linked in its row. The ReazonSpeech assets,
+downloaded only if you choose that speech recognition model, are Apache-2.0,
+whose text is reproduced in [§4](#4-license-texts). The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
 and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 
 | Model file | Repository | Pinned revision | License |
@@ -287,6 +289,10 @@ and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 | ggml-medium-q5_0.bin | `ggerganov/whisper.cpp` | `5359861c739e955e79d9a303bcbc70fb988958b1` | MIT (OpenAI Whisper weights, GGML conversion) |
 | ggml-small.bin | `ggerganov/whisper.cpp` | `5359861c739e955e79d9a303bcbc70fb988958b1` | MIT (OpenAI Whisper weights, GGML conversion) |
 | ggml-base.bin | `ggerganov/whisper.cpp` | `5359861c739e955e79d9a303bcbc70fb988958b1` | MIT (OpenAI Whisper weights, GGML conversion) |
+| reazonspeech-k2-v2-encoder.int8.onnx | `reazon-research/reazonspeech-k2-v2` | `291488c8151be24d7da4bf7af26e533fad96e407` | Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research) |
+| reazonspeech-k2-v2-decoder.onnx | `reazon-research/reazonspeech-k2-v2` | `291488c8151be24d7da4bf7af26e533fad96e407` | Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research) |
+| reazonspeech-k2-v2-joiner.int8.onnx | `reazon-research/reazonspeech-k2-v2` | `291488c8151be24d7da4bf7af26e533fad96e407` | Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research) |
+| reazonspeech-k2-v2-tokens.txt | `reazon-research/reazonspeech-k2-v2` | `291488c8151be24d7da4bf7af26e533fad96e407` | Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research) |
 | plamo-3-translate-31b-Q4_K_M.gguf | `pfnet/plamo-3-translate-31b-GGUF` | `7970aee3005211df5d90740a3e009a9b26be4df9` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-8b-Q4_K_M.gguf | `pfnet/plamo-3-translate-8b-GGUF` | `2234f168757f570714b333049c9d018161ec5277` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-8b-Q3_K_M.gguf | `pfnet/plamo-3-translate-8b-GGUF` | `2234f168757f570714b333049c9d018161ec5277` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
@@ -306,6 +312,10 @@ Attribution for the MIT-licensed model weights and the VAD model:
   academic use are free; commercial use requires prior registration with
   PFN. See
   <https://plamo.preferredai.jp/info/plamo-community-license-en>.
+- ReazonSpeech k2 v2 model weights: Apache-2.0, published by Reazon
+  Research (trained on the ReazonSpeech v2.0 corpus). Model card:
+  <https://huggingface.co/reazon-research/reazonspeech-k2-v2>. The app
+  downloads the files as published; it does not modify them.
 
 ## 3. Rust dependency inventory
 
