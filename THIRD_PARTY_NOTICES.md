@@ -276,7 +276,8 @@ SHA-256 values declared in [`models.json`](https://github.com/sp-yduck/overlaysu
 that covers the Whisper and Silero VAD assets is reproduced in [§4
 ("MIT")](#4-license-texts); the PLaMo assets are governed by the PLaMo
 Community License (revised November 9, 2026) linked in the header of this
-document. The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
+document, and the LFM2 asset, downloaded only if you choose that translation
+model, by the LFM Open License v1.0 linked in its row. The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
 and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 
 | Model file | Repository | Pinned revision | License |
@@ -291,6 +292,7 @@ and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 | plamo-3-translate-8b-Q3_K_M.gguf | `pfnet/plamo-3-translate-8b-GGUF` | `2234f168757f570714b333049c9d018161ec5277` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-2b-Q4_K_M.gguf | `pfnet/plamo-3-translate-2b-GGUF` | `232fbd7916519edecddfdae0beae7e76fe70453f` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-0.8b-Q4_K_M.gguf | `pfnet/plamo-3-translate-0.8b-GGUF` | `dbeb0856cb0b004b484f190bb71dd65876297013` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
+| LFM2-350M-ENJP-MT-Q8_0.gguf | `LiquidAI/LFM2-350M-ENJP-MT-GGUF` | `889c88c3d3681b4f342ae210a1d2a1369aba0e10` | LFM Open License v1.0, by Liquid AI (not open source: commercial use by an organization with annual revenue of US$10M or more is not licensed; see <https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT-GGUF/blob/889c88c3d3681b4f342ae210a1d2a1369aba0e10/LICENSE>) |
 | ggml-silero-v6.2.0.bin | `ggml-org/whisper-vad` | `9ffd54a1e1ee413ddf265af9913beaf518d1639b` | MIT (Silero VAD) |
 
 Attribution for the MIT-licensed model weights and the VAD model:

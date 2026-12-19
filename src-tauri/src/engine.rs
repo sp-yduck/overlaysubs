@@ -1,4 +1,5 @@
 //! whisper.cpp and llama.cpp adapters for the core `Asr` / `Translator` / `Vad` traits.
+use overlaysubs_core::chat;
 use overlaysubs_core::endpoint::{Vad, FRAME};
 use overlaysubs_core::pfml::{self, TranslateRequest};
 use overlaysubs_core::registry::{Engine, ModelDef};
@@ -7,7 +8,7 @@ use llama_cpp_2::context::params::LlamaContextParams;
 use llama_cpp_2::llama_backend::LlamaBackend;
 use llama_cpp_2::llama_batch::LlamaBatch;
 use llama_cpp_2::model::params::LlamaModelParams;
-use llama_cpp_2::model::LlamaModel;
+use llama_cpp_2::model::{LlamaChatMessage, LlamaChatTemplate, LlamaModel};
 use llama_cpp_2::sampling::LlamaSampler;
 use llama_cpp_2::token::LlamaToken;
 use std::ffi::{c_char, c_void, CStr};
@@ -53,16 +54,18 @@ unsafe extern "C" fn llama_log(level: llama_cpp_sys_2::ggml_log_level, text: *co
 pub fn load_asr(m: &ModelDef, dir: &Path, vad: &Path, use_gpu: bool, threads: usize) -> Result<Box<dyn Asr>, String> {
     match m.engine() {
         Some(Engine::Whisper) => Ok(Box::new(Whisper::load(&dir.join(&m.file), vad, use_gpu, threads)?)),
-        Some(Engine::Pfml) | None => Err(format!("{} is not a speech recognition model", m.id)),
+        Some(Engine::Pfml | Engine::Chat(_)) | None => Err(format!("{} is not a speech recognition model", m.id)),
     }
 }
 
 /// Loads the translation model `m` (its file in `dir`) on the engine that runs it.
 pub fn load_translator(m: &ModelDef, dir: &Path, gpu_layers: u32, threads: usize) -> Result<Box<dyn Translator>, String> {
-    match m.engine() {
-        Some(Engine::Pfml) => Ok(Box::new(Plamo::load(&dir.join(&m.file), gpu_layers, threads)?)),
-        Some(Engine::Whisper) | None => Err(format!("{} is not a translation model", m.id)),
-    }
+    let chat = match m.engine() {
+        Some(Engine::Pfml) => None,
+        Some(Engine::Chat(prompt)) => Some(prompt),
+        Some(Engine::Whisper) | None => return Err(format!("{} is not a translation model", m.id)),
+    };
+    Ok(Box::new(Llama::load(&dir.join(&m.file), gpu_layers, threads, chat)?))
 }
 
 pub struct Whisper {
@@ -284,7 +287,8 @@ impl overlaysubs_core::speaker::Segmenter for Segmentation {
     }
 }
 
-pub struct Plamo {
+/// A llama.cpp translation model: PLaMo 3 Translate with its PFML3 prompt, or a model that takes chat messages.
+pub struct Llama {
     backend: LlamaBackend,
     model: LlamaModel,
     threads: i32,
@@ -292,6 +296,8 @@ pub struct Plamo {
     /// and `translate` holds no path of its own.
     model_file: String,
     gpu_layers: u32,
+    /// The model's chat template and the messages to fill it with; None for PLaMo's PFML3 prompt.
+    chat: Option<(LlamaChatTemplate, chat::Prompt)>,
 }
 
 const N_CTX: u32 = 4096;
@@ -299,18 +305,29 @@ const MAX_NEW: usize = 256;
 /// A real translation does not say one token 32 times in a row; a degenerate generation does.
 const REPEAT_STOP: usize = 32;
 
-impl Plamo {
-    pub fn load(model: &Path, gpu_layers: u32, threads: usize) -> Result<Self, String> {
+impl Llama {
+    /// `chat`: the messages for the model's own chat template; None for PLaMo's PFML3 prompt.
+    pub fn load(model: &Path, gpu_layers: u32, threads: usize, chat: Option<chat::Prompt>) -> Result<Self, String> {
         install_log_hooks();
         let backend = LlamaBackend::init().map_err(|e| e.to_string())?;
         let params = LlamaModelParams::default().with_n_gpu_layers(gpu_layers);
         let loaded = LlamaModel::load_from_file(&backend, model, &params).map_err(|e| e.to_string())?;
         let model_file = model.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let chat = match chat {
+            None => None,
+            Some(prompt) => {
+                let tmpl = loaded.chat_template(None).map_err(|e| format!("{model_file} has no chat template: {e}"))?;
+                // llama.cpp formats only the templates it recognizes: refuse the model now, not at its first sentence.
+                let probe = TranslateRequest { text: "x", target_lang: "en", ..Default::default() };
+                format_chat(&loaded, &tmpl, &prompt, &probe).map_err(|e| format!("llama.cpp cannot use the chat template of {model_file}: {e}"))?;
+                Some((tmpl, prompt))
+            }
+        };
         let threads = threads.min(8) as i32;
         // App-level INFO is written to the log as it happens; the native engine's lines are only held
         // back until the next ERROR, and may have rotated out by the time a translation fails.
         log::info!("translator: {model_file}, gpu_layers {gpu_layers}, {threads} threads, n_ctx {N_CTX}");
-        Ok(Self { backend, model: loaded, threads, model_file, gpu_layers })
+        Ok(Self { backend, model: loaded, threads, model_file, gpu_layers, chat })
     }
 
     /// The most frequent sampled tokens as `id '<piece>' xN`, for a failure log line. The pieces come
@@ -333,13 +350,17 @@ impl Plamo {
     }
 }
 
-impl Translator for Plamo {
+impl Translator for Llama {
     fn translate(&mut self, req: &TranslateRequest, on_piece: &mut dyn FnMut(&str)) -> Result<String, String> {
         let vocab = self.model.vocab();
         // Fresh context per call: cheap at this size and avoids KV-cache bookkeeping.
         let cp = LlamaContextParams::default().with_n_ctx(NonZeroU32::new(N_CTX)).with_n_batch(N_CTX).with_n_threads(self.threads).with_n_threads_batch(self.threads);
         let mut ctx = self.model.new_context(&self.backend, cp).map_err(|e| e.to_string())?;
-        let tokens = vocab.tokenize(pfml::build(req).as_bytes(), true, true);
+        let prompt = match &self.chat {
+            None => pfml::build(req),
+            Some((tmpl, p)) => format_chat(&self.model, tmpl, p, req)?,
+        };
+        let tokens = vocab.tokenize(prompt.as_bytes(), true, true);
         if tokens.len() + MAX_NEW > N_CTX as usize {
             return Err("utterance too long for context".into());
         }
@@ -371,6 +392,8 @@ impl Translator for Plamo {
             return Err(format!("translator logits are not finite ({not_finite} of {}); the GPU backend is likely broken for this model, see the log (try the translator on the CPU)", logits.len()));
         }
         let mut sampler = LlamaSampler::greedy();
+        let plamo = self.chat.is_none();
+        let stops: &[&str] = if plamo { &pfml::STOP } else { &[] };
         let mut out = Vec::<u8>::new();
         let mut emitted = 0;
         let mut pos = tokens.len() as i32;
@@ -392,8 +415,8 @@ impl Translator for Plamo {
                 break;
             }
             // `<|plamo:unk|>`: not EOG and not in `pfml::STOP`. A broken generation would loop here
-            // until `MAX_NEW` and caption the unknown tokens.
-            if id == 0 {
+            // until `MAX_NEW` and caption the unknown tokens. Entry 0 is an ordinary token in other vocabularies.
+            if plamo && id == 0 {
                 failure = Some("an <|plamo:unk|> token");
                 break;
             }
@@ -405,7 +428,7 @@ impl Translator for Plamo {
             // `special = false`: control tokens are never rendered, so a model that emits one by
             // mistake cannot leak it into a caption.
             out.extend(vocab.token_to_piece(tok, false, None));
-            if let Some(stop) = pfml::STOP.iter().find_map(|s| find(&out, s.as_bytes())) {
+            if let Some(stop) = stops.iter().find_map(|s| find(&out, s.as_bytes())) {
                 out.truncate(stop);
                 finished = true;
                 break;
@@ -441,6 +464,12 @@ impl Translator for Plamo {
     }
 }
 
+/// The messages of `p` for `r`, formatted by the model's chat template up to where the reply starts.
+fn format_chat(model: &LlamaModel, tmpl: &LlamaChatTemplate, p: &chat::Prompt, r: &TranslateRequest) -> Result<String, String> {
+    let msgs = p.messages(r).into_iter().map(|(role, text)| LlamaChatMessage::new(role.into(), text)).collect::<Result<Vec<_>, _>>();
+    model.apply_chat_template(tmpl, &msgs.map_err(|e| e.to_string())?, true).map_err(|e| e.to_string())
+}
+
 fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len()).position(|w| w == needle)
 }
@@ -470,7 +499,7 @@ mod tests {
         log::set_max_level(log::LevelFilter::Info);
         let bad = std::env::temp_dir().join("overlaysubs-not-a-model.bin");
         std::fs::write(&bad, "not a model").unwrap();
-        assert!(Plamo::load(&bad, 0, 1).is_err() && Whisper::load(&bad, &bad, false, 1).is_err());
+        assert!(Llama::load(&bad, 0, 1, None).is_err() && Whisper::load(&bad, &bad, false, 1).is_err());
         let lines = LINES.0.lock().unwrap();
         for from in ["llama.cpp ERROR", "whisper_rs::whisper_logging_hook ERROR"] {
             assert!(lines.iter().any(|l| l.starts_with(from)), "no {from} line in {lines:#?}");
@@ -525,7 +554,8 @@ mod tests {
     }
 
     /// Downloads ~0.7 GB. Run: OVERLAYSUBS_WAV=path/to/16k-mono.wav cargo test -p overlaysubs -- --ignored
-    /// Optional: OVERLAYSUBS_LANG (spoken language, default en), OVERLAYSUBS_ASR (model id, default whisper-base),
+    /// Optional: OVERLAYSUBS_LANG (spoken language, default en), OVERLAYSUBS_ASR / OVERLAYSUBS_MT (model ids, default
+    /// whisper-base / plamo-3-translate-0.8b-q4_k_m),
     /// OVERLAYSUBS_GLOSSARY ("src=dst;src=dst", empty for none), OVERLAYSUBS_TOPIC, OVERLAYSUBS_SOURCE_LANG (fixes the spoken language).
     #[test]
     #[ignore]
@@ -534,7 +564,8 @@ mod tests {
         let reg = Registry::parse(include_str!("../../models.json")).unwrap();
         let dir = std::env::temp_dir().join("overlaysubs-models");
         let asr_id = env("OVERLAYSUBS_ASR", "whisper-base");
-        let ids = [asr_id.as_str(), "plamo-3-translate-0.8b-q4_k_m", "silero-vad-v6.2.0"];
+        let mt_id = env("OVERLAYSUBS_MT", "plamo-3-translate-0.8b-q4_k_m");
+        let ids = [asr_id.as_str(), mt_id.as_str(), "silero-vad-v6.2.0"];
         for id in ids {
             crate::download::fetch(reg.get(id).unwrap(), &dir, &mut |_, _| {}).unwrap();
         }

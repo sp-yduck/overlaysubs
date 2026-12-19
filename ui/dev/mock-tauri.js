@@ -16,6 +16,7 @@ const MODELS = [
   { id: "plamo-3-translate-8b-q3_k_m", kind: "translator", label: "PLaMo 3 Translate 8B (Q3_K_M)", url: "", file: "h.gguf", size: 4310214368, sha256: "", default_for: [] },
   { id: "plamo-3-translate-2b-q4_k_m", kind: "translator", label: "PLaMo 3 Translate 2B (Q4_K_M)", url: "", file: "i.gguf", size: 1807199392, sha256: "", default_for: ["mid", "low"] },
   { id: "plamo-3-translate-0.8b-q4_k_m", kind: "translator", label: "PLaMo 3 Translate 0.8B (Q4_K_M)", url: "", file: "j.gguf", size: 573123200, sha256: "", default_for: ["cpu"] },
+  { id: "lfm2-350m-enjp-mt-q8_0", kind: "translator", label: "LFM2 350M ENJP-MT (Q8_0)", url: "", file: "l.gguf", size: 379215648, sha256: "", default_for: [], engine: { type: "chat" }, langs: ["en", "ja"], license: { name: "LFM Open License v1.0", url: "https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT-GGUF/blob/889c88c3d3681b4f342ae210a1d2a1369aba0e10/LICENSE" } },
   { id: "silero-vad-v6.2.0", kind: "vad", label: "Silero VAD v6.2.0", url: "", file: "k.bin", size: 885098, sha256: "", default_for: [] },
 ]
 

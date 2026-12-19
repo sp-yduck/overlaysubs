@@ -222,7 +222,7 @@ fn registry(app: &AppHandle) -> Result<Registry, String> {
 }
 
 /// Bump when the terms text changes; users are asked to accept again.
-const TERMS_VERSION: &str = "4";
+const TERMS_VERSION: &str = "5";
 
 /// Kept outside settings.json so a settings reset or schema change never re-asks for consent.
 fn terms_accepted(app: &AppHandle) -> bool {
