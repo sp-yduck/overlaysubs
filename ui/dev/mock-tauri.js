@@ -9,6 +9,7 @@ const MODELS = [
   { id: "whisper-large-v3-turbo", kind: "asr", label: "Whisper large-v3-turbo", url: "", file: "a.bin", size: 1624555275, sha256: "", default_for: ["high"] },
   { id: "whisper-large-v3-turbo-q5_0", kind: "asr", label: "Whisper large-v3-turbo (Q5_0)", url: "", file: "b.bin", size: 574041195, sha256: "", default_for: ["mid"] },
   { id: "whisper-medium-q5_0", kind: "asr", label: "Whisper medium (Q5_0)", url: "", file: "c.bin", size: 539212467, sha256: "", default_for: [] },
+  { id: "reazonspeech-k2-v2-int8", kind: "asr", label: "ReazonSpeech k2 v2 (int8)", url: "", file: "r.onnx", size: 154670139, sha256: "", default_for: [], engine: { type: "sherpa" }, extra: [{ role: "decoder", size: 11767836 }, { role: "joiner", size: 2696970 }, { role: "tokens", size: 45754 }], langs: ["ja"], license: { name: "Apache-2.0", url: "https://www.apache.org/licenses/LICENSE-2.0" } },
   { id: "whisper-small", kind: "asr", label: "Whisper small", url: "", file: "d.bin", size: 487601967, sha256: "", default_for: ["low"] },
   { id: "whisper-base", kind: "asr", label: "Whisper base", url: "", file: "e.bin", size: 147951465, sha256: "", default_for: ["cpu"] },
   { id: "plamo-3-translate-31b-q4_k_m", kind: "translator", label: "PLaMo 3 Translate 31B (Q4_K_M)", url: "", file: "f.gguf", size: 19526590304, sha256: "", default_for: [] },
@@ -16,6 +17,7 @@ const MODELS = [
   { id: "plamo-3-translate-8b-q3_k_m", kind: "translator", label: "PLaMo 3 Translate 8B (Q3_K_M)", url: "", file: "h.gguf", size: 4310214368, sha256: "", default_for: [] },
   { id: "plamo-3-translate-2b-q4_k_m", kind: "translator", label: "PLaMo 3 Translate 2B (Q4_K_M)", url: "", file: "i.gguf", size: 1807199392, sha256: "", default_for: ["mid", "low"] },
   { id: "plamo-3-translate-0.8b-q4_k_m", kind: "translator", label: "PLaMo 3 Translate 0.8B (Q4_K_M)", url: "", file: "j.gguf", size: 573123200, sha256: "", default_for: ["cpu"] },
+  { id: "lfm2-350m-enjp-mt-q8_0", kind: "translator", label: "LFM2 350M ENJP-MT (Q8_0)", url: "", file: "l.gguf", size: 379215648, sha256: "", default_for: [], engine: { type: "chat" }, langs: ["en", "ja"], license: { name: "LFM Open License v1.0", url: "https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT-GGUF/blob/889c88c3d3681b4f342ae210a1d2a1369aba0e10/LICENSE" } },
   { id: "silero-vad-v6.2.0", kind: "vad", label: "Silero VAD v6.2.0", url: "", file: "k.bin", size: 885098, sha256: "", default_for: [] },
 ]
 

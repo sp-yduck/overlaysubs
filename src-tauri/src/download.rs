@@ -10,8 +10,20 @@ pub fn present(path: &Path, size: u64) -> bool {
     fs::metadata(path).is_ok_and(|x| x.len() == size)
 }
 
+/// Whether `dir` holds every file of `m`.
+pub fn installed(m: &ModelDef, dir: &Path) -> bool {
+    m.files().all(|(_, file, size, _)| present(&dir.join(file), size))
+}
+
+/// Downloads the files of `m` that `dir` lacks; `progress` gets the bytes done and the total over all of them.
 pub fn fetch(m: &ModelDef, dir: &Path, progress: &mut dyn FnMut(u64, u64)) -> Result<(), String> {
-    fetch_file(&m.url, &m.file, m.size, &m.sha256, dir, progress)
+    let total = m.files().map(|(_, _, size, _)| size).sum();
+    let mut before = 0;
+    for (url, file, size, sha256) in m.files() {
+        fetch_file(url, file, size, sha256, dir, &mut |done, _| progress(before + done, total))?;
+        before += size;
+    }
+    Ok(())
 }
 
 /// Downloads `url` to `dir/file`; a no-op when that file is already there with the expected size. A file of another

@@ -6,7 +6,7 @@ import { Disclosure, PageHeader, Section } from "@/components/page-header"
 import { SettingRow, SettingsCard } from "@/components/settings-field"
 import { InlineSelect, TextArea, Toggle } from "@/components/controls"
 import { useStore } from "@/app/store"
-import { setupState } from "@/lib/setup"
+import { modelById, setupState } from "@/lib/setup"
 import { SOURCE_LANGS, TARGET_ONLY_LANGS, translationLang } from "@/lib/i18n"
 import { clock, fill, parseGlossary } from "@/lib/format"
 import { SPEAKER_COLORS } from "@/lib/overlay"
@@ -36,10 +36,20 @@ export function TranslatePage() {
     () => Object.entries(SOURCE_LANGS).map(([value, label]) => ({ value, label })),
     [],
   )
-  const targetOptions = React.useMemo(
-    () => Object.entries(TARGET_ONLY_LANGS).map(([value, label]) => ({ value, label })),
-    [],
-  )
+  // A translation model that handles only some languages (`langs` in models.json) is offered only those as
+  // targets. A setting outside them stays listed, and the note below the languages says why it will not work.
+  const translator = s.selection ? modelById(snapshot, s.selection.translator) : undefined
+  const langs = translator?.langs ?? []
+  const handles = (code: string) => !langs.length || langs.includes(code.split("-")[0])
+  const targetOptions = Object.entries(TARGET_ONLY_LANGS)
+    .filter(([value]) => handles(value) || value === s.session.target_lang || value === s.session.alt_target_lang)
+    .map(([value, label]) => ({ value, label }))
+  const outsideLangs = [s.session.source_lang, s.session.target_lang, s.session.alt_target_lang].some((l) => l && !handles(l))
+  // A speech recognition model that knows only some languages: noted until the spoken language is set to one.
+  const asr = s.selection ? modelById(snapshot, s.selection.asr) : undefined
+  const asrLangs = asr?.langs ?? []
+  const asrOutside = asrLangs.length > 0 && !asrLangs.includes((s.session.source_lang ?? "").split("-")[0])
+  const langNames = (codes: string[]) => codes.map((l) => SOURCE_LANGS[l] ?? l).join(" / ")
 
   const deviceOptions = React.useMemo(() => {
     if (s.source.kind === "app") {
@@ -209,11 +219,24 @@ export function TranslatePage() {
             {t("input_restart_note")}
           </p>
         )}
+        {asr && asrOutside && (
+          <p className="border-t border-border/60 px-5 py-2.5 text-[12px] text-warning">
+            {fill(t("asr_langs_note"), { model: asr.label, langs: langNames(asrLangs) })}
+          </p>
+        )}
+        {translator && outsideLangs && (
+          <p className="border-t border-border/60 px-5 py-2.5 text-[12px] text-warning">
+            {fill(t("model_langs_note"), { model: translator.label, langs: langNames(langs) })}
+          </p>
+        )}
       </div>
 
       <Section>
         <Disclosure title={t("tuning")} summary={tuningSummary}>
           <div>
+              {translator?.engine?.type === "chat" && (
+                <p className="pt-3 text-[12px] leading-relaxed text-muted-foreground">{t("chat_tuning_note")}</p>
+              )}
               <SettingRow label={t("form")}>
                 <InlineSelect
                   ariaLabel={t("form")}

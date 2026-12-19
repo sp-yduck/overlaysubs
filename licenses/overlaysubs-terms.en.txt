@@ -1,4 +1,4 @@
-OverlaySubs Terms of Use (version 4)
+OverlaySubs Terms of Use (version 5)
 
 1. These Terms
 You must accept these Terms to use OverlaySubs (the "App"). If you do not accept, you may not use the App.
@@ -15,7 +15,9 @@ The App's source code is provided under the MIT License. The App is provided "as
 3.5 Under the license, publishing translated subtitles does not require attribution. For books, papers and similar long-form publications, state that PLaMo was used for translation. If you distribute subtitle data (for example as a dataset), state that the license applies to any model trained on it.
 
 4. Other models
-Whisper (OpenAI, MIT License) for speech recognition and Silero VAD (MIT License) for voice activity detection are subject to their own licenses.
+4.1 Whisper (OpenAI, MIT License) for speech recognition and Silero VAD (MIT License) for voice activity detection are subject to their own licenses.
+4.2 You can also choose other translation and speech recognition models in the App. Each of them is governed by its own license, whose name and link the App shows on the About screen while the model is selected.
+4.3 If you use a model under 4.2, you must review and comply with its license.
 
 5. Subtitles and translations
 5.1 Subtitles are machine transcription and translation and may contain errors. Check them yourself where accuracy matters.

@@ -1,4 +1,4 @@
-import type { Snapshot } from "./types"
+import type { ModelDef, Snapshot } from "./types"
 
 /** The three models a session needs; the speaker models are optional and ship with the app. */
 export function setupState(snapshot: Snapshot) {
@@ -9,6 +9,11 @@ export function setupState(snapshot: Snapshot) {
 
 export function modelById(snapshot: Snapshot, id: string) {
   return snapshot.registry.models.find((m) => m.id === id)
+}
+
+/** What a model takes to download: its own file and any extra ones. */
+export function modelBytes(m: ModelDef): number {
+  return m.size + (m.extra ?? []).reduce((sum, f) => sum + f.size, 0)
 }
 
 /** Bytes as `12.4 MB` / `19.53 GB`; sizes here are hundreds of MB to tens of GB. */
