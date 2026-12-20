@@ -1430,12 +1430,12 @@ mod tests {
 
     #[test]
     fn settings_from_a_newer_build_lose_only_what_this_build_cannot_read() {
-        // #80: a source kind and a dock edge this build does not have. What it can read survives:
-        // the models folder and the target language are what the whole-file reset cost.
-        let json = r#"{"dock":{"edge":"left","height":80.0},"models_dir":"/models","session":{"target_lang":"ja"},"source":{"device":null,"kind":"window"}}"#;
+        // #80: a tier and a dock edge this build does not have. What it can read survives: the
+        // models folder and the target language are what the whole-file reset cost.
+        let json = r#"{"dock":{"edge":"left","height":80.0},"models_dir":"/models","session":{"target_lang":"ja"},"tier":"ultra"}"#;
         let (s, unread) = overlaysubs_core::lenient::parse::<Settings>(json).unwrap();
-        assert_eq!(unread, ["dock.edge", "source"]);
-        assert_eq!((s.source, s.dock), (Source::System { device: None }, dock::Spec { height: 80.0, ..Default::default() }));
+        assert_eq!(unread, ["dock.edge", "tier"]);
+        assert_eq!((s.tier, s.dock), (None, dock::Spec { height: 80.0, ..Default::default() }));
         assert_eq!((s.models_dir.as_deref(), s.session.target_lang.as_str()), (Some(std::path::Path::new("/models")), "ja"));
     }
 }
