@@ -1,4 +1,4 @@
-//! whisper.cpp and llama.cpp adapters for the core `Asr` / `Translator` / `Vad` traits.
+//! whisper.cpp, sherpa-onnx and llama.cpp adapters for the core `Asr` / `Translator` / `Vad` traits.
 use overlaysubs_core::chat;
 use overlaysubs_core::endpoint::{Vad, FRAME};
 use overlaysubs_core::pfml::{self, TranslateRequest};
@@ -54,6 +54,10 @@ unsafe extern "C" fn llama_log(level: llama_cpp_sys_2::ggml_log_level, text: *co
 pub fn load_asr(m: &ModelDef, dir: &Path, vad: &Path, use_gpu: bool, threads: usize) -> Result<Box<dyn Asr>, String> {
     match m.engine() {
         Some(Engine::Whisper) => Ok(Box::new(Whisper::load(&dir.join(&m.file), vad, use_gpu, threads)?)),
+        #[cfg(feature = "sherpa")]
+        Some(Engine::Sherpa { model_type }) => Ok(Box::new(Sherpa::load(m, &model_type, dir, threads)?)),
+        #[cfg(not(feature = "sherpa"))]
+        Some(Engine::Sherpa { .. }) => Err(format!("this build cannot run {} (no sherpa feature)", m.id)),
         Some(Engine::Pfml | Engine::Chat(_)) | None => Err(format!("{} is not a speech recognition model", m.id)),
     }
 }
@@ -63,7 +67,7 @@ pub fn load_translator(m: &ModelDef, dir: &Path, gpu_layers: u32, threads: usize
     let chat = match m.engine() {
         Some(Engine::Pfml) => None,
         Some(Engine::Chat(prompt)) => Some(prompt),
-        Some(Engine::Whisper) | None => return Err(format!("{} is not a translation model", m.id)),
+        Some(Engine::Whisper | Engine::Sherpa { .. }) | None => return Err(format!("{} is not a translation model", m.id)),
     };
     Ok(Box::new(Llama::load(&dir.join(&m.file), gpu_layers, threads, chat)?))
 }
@@ -161,12 +165,53 @@ impl Asr for Whisper {
         let raw = String::from_utf8_lossy(&raw).into_owned();
         let lang = whisper_rs::get_lang_str(st.full_lang_id_from_state()).unwrap_or("en").to_string();
         // Languages written without spaces: every token ends a word. Elsewhere a word ends before a space.
-        let unspaced = matches!(lang.as_str(), "ja" | "zh" | "yue" | "th" | "lo" | "km" | "my");
+        let unspaced = overlaysubs_core::session::unspaced(&lang);
         let word_end = |o: usize| raw.is_char_boundary(o) && (unspaced || raw[o..].chars().next().is_none_or(char::is_whitespace));
         let lead = raw.len() - raw.trim_start().len();
         let text = raw.trim().to_string();
         let word_ends = ends.into_iter().filter(|&(o, _)| o > lead && word_end(o)).map(|(o, t)| ((o - lead).min(text.len()), t)).collect();
         Ok(Transcript { text, lang, word_ends })
+    }
+}
+
+/// Speech recognition on sherpa-onnx's offline recognizer (a transducer such as ReazonSpeech), on the CPU.
+/// The endpointer hands it utterances of at most 15 s, within what these models take.
+#[cfg(feature = "sherpa")]
+pub struct Sherpa {
+    rec: sherpa_onnx::OfflineRecognizer,
+    /// The model's language, when it knows only one (`langs` in models.json).
+    lang: Option<String>,
+}
+
+#[cfg(feature = "sherpa")]
+impl Sherpa {
+    /// `m`'s file is the encoder; its `extra` files give the decoder, joiner and tokens by `role`.
+    pub fn load(m: &ModelDef, model_type: &str, dir: &Path, threads: usize) -> Result<Self, String> {
+        let path = |file: &str| Some(dir.join(file).to_string_lossy().into_owned());
+        let role = |role: &str| m.extra.iter().find(|f| f.role == role).and_then(|f| path(&f.file));
+        let mut cfg = sherpa_onnx::OfflineRecognizerConfig::default();
+        cfg.model_config.transducer = sherpa_onnx::OfflineTransducerModelConfig { encoder: path(&m.file), decoder: role("decoder"), joiner: role("joiner") };
+        cfg.model_config.tokens = role("tokens");
+        cfg.model_config.model_type = Some(model_type.to_string());
+        cfg.model_config.num_threads = threads.min(8) as i32;
+        cfg.model_config.provider = Some("cpu".into());
+        let rec = sherpa_onnx::OfflineRecognizer::create(&cfg).ok_or_else(|| format!("sherpa-onnx cannot load {} ({model_type})", m.id))?;
+        log::info!("speech recognition: {} on sherpa-onnx ({model_type}), {} threads", m.id, threads.min(8));
+        Ok(Self { rec, lang: (m.langs.len() == 1).then(|| m.langs[0].clone()) })
+    }
+}
+
+#[cfg(feature = "sherpa")]
+impl Asr for Sherpa {
+    /// `prompt` is not used: these models take no prompt, so the glossary works on the translation only.
+    fn transcribe(&mut self, pcm: &[f32], lang: Option<&str>, _prompt: &str) -> Result<Transcript, String> {
+        let stream = self.rec.create_stream();
+        stream.accept_waveform(overlaysubs_core::endpoint::RATE as i32, pcm);
+        self.rec.decode(&stream);
+        let r = stream.get_result().ok_or("sherpa-onnx gave no result")?;
+        // The transducers name no language: the model's only one, else the one the user fixed, else unknown ("").
+        let lang = self.lang.clone().or(lang.map(str::to_string)).unwrap_or_default();
+        Ok(Transcript::from_tokens(&r.text, &r.tokens, r.timestamps.as_deref().unwrap_or_default(), lang, pcm.len()))
     }
 }
 
@@ -555,7 +600,7 @@ mod tests {
 
     /// Downloads ~0.7 GB. Run: OVERLAYSUBS_WAV=path/to/16k-mono.wav cargo test -p overlaysubs -- --ignored
     /// Optional: OVERLAYSUBS_LANG (spoken language, default en), OVERLAYSUBS_ASR / OVERLAYSUBS_MT (model ids, default
-    /// whisper-base / plamo-3-translate-0.8b-q4_k_m),
+    /// whisper-base / plamo-3-translate-0.8b-q4_k_m; a sherpa-onnx model needs `--features sherpa`),
     /// OVERLAYSUBS_GLOSSARY ("src=dst;src=dst", empty for none), OVERLAYSUBS_TOPIC, OVERLAYSUBS_SOURCE_LANG (fixes the spoken language).
     #[test]
     #[ignore]
@@ -596,7 +641,9 @@ mod tests {
             eprintln!("[{}] {}\n  → {}", c.lang, c.source, c.translation);
         }
         assert!(!finals.is_empty(), "speech produced captions");
-        assert!(finals.iter().all(|c| c.lang == lang && c.translation.chars().any(|ch| ('\u{3040}'..='\u{30ff}').contains(&ch) || ('\u{4e00}'..='\u{9fff}').contains(&ch))), "{lang} speech translated into Japanese");
+        // The default targets: English speech goes into Japanese, any other into English.
+        let japanese = |t: &str| t.chars().any(|ch| ('\u{3040}'..='\u{30ff}').contains(&ch) || ('\u{4e00}'..='\u{9fff}').contains(&ch));
+        assert!(finals.iter().all(|c| c.lang == lang && japanese(&c.translation) == (lang == "en")), "{lang} speech translated into {}", if lang == "en" { "Japanese" } else { "English" });
     }
 
     /// Adds up the time spent inside an engine.

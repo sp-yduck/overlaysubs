@@ -21,6 +21,10 @@ pub enum Kind {
 pub enum Engine {
     /// whisper.cpp.
     Whisper,
+    /// sherpa-onnx's offline recognizer, on the CPU (`sherpa` builds). `model_type` is sherpa-onnx's
+    /// ("transducer", "nemo_transducer"): the model's file is the encoder, and `extra` holds the
+    /// `decoder`, `joiner` and `tokens` files.
+    Sherpa { model_type: String },
     /// llama.cpp with PLaMo 3 Translate's PFML3 prompt (`pfml`).
     Pfml,
     /// llama.cpp with the model's own chat template, given the messages in [`Prompt`].
@@ -31,7 +35,7 @@ impl Engine {
     /// The kind of model this engine runs.
     fn kind(&self) -> Kind {
         match self {
-            Engine::Whisper => Kind::Asr,
+            Engine::Whisper | Engine::Sherpa { .. } => Kind::Asr,
             Engine::Pfml | Engine::Chat(_) => Kind::Translator,
         }
     }
@@ -59,6 +63,9 @@ pub struct ModelDef {
     /// A license the terms of use do not name, shown on the About screen while the model is selected.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub license: Option<License>,
+    /// More files the model needs, each with the part it plays for its engine (`role`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extra: Vec<ModelFile>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -67,7 +74,22 @@ pub struct License {
     pub url: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ModelFile {
+    pub role: String,
+    pub url: String,
+    pub file: String,
+    pub size: u64,
+    pub sha256: String,
+}
+
 impl ModelDef {
+    /// Every file of the model, its own first: (url, file, size, sha256).
+    pub fn files(&self) -> impl Iterator<Item = (&str, &str, u64, &str)> {
+        let extra = self.extra.iter().map(|f| (f.url.as_str(), f.file.as_str(), f.size, f.sha256.as_str()));
+        std::iter::once((self.url.as_str(), self.file.as_str(), self.size, self.sha256.as_str())).chain(extra)
+    }
+
     /// The engine that runs this model: the one `models.json` names, else the one its kind always had
     /// (whisper.cpp for speech recognition, PLaMo's prompt for translation). None for the kinds that have
     /// no choice (VAD and the speaker models).
@@ -96,7 +118,12 @@ impl Registry {
     pub fn parse(json: &str) -> Result<Self, String> {
         let r: Registry = serde_json::from_str(json).map_err(|e| e.to_string())?;
         // A models.json in the config dir is the user's: refuse a model its engine cannot run here, not at load.
+        // Every model's files share one folder, and sherpa-onnx models come with names like `tokens.txt`.
+        let mut files = std::collections::HashSet::new();
         for m in &r.models {
+            if let Some((_, file, ..)) = m.files().find(|&(_, file, ..)| !files.insert(file)) {
+                return Err(format!("models.json: {}: another model has a file named {file}", m.id));
+            }
             if let Some(e) = m.engine.as_ref().filter(|e| e.kind() != m.kind) {
                 return Err(format!("models.json: {}: engine {e:?} does not run {:?} models", m.id, m.kind));
             }
@@ -137,9 +164,10 @@ mod tests {
         let mid = r.defaults(Tier::Mid).unwrap();
         assert!(r.get(&mid.asr).unwrap().file.contains("turbo"));
         assert!(r.get(&mid.translator).unwrap().file.contains("plamo"));
-        assert!(r.models.iter().all(|m| m.sha256.len() == 64 && m.url.starts_with("https://")));
+        let files: Vec<_> = r.models.iter().flat_map(|m| m.files()).collect();
+        assert!(files.iter().all(|&(url, _, _, sha256)| sha256.len() == 64 && url.starts_with("https://")));
         // A moving ref like `main` lets upstream re-uploads break the pinned sha256.
-        assert!(r.models.iter().all(|m| !m.url.contains("/resolve/main/")));
+        assert!(files.iter().all(|&(url, ..)| !url.contains("/resolve/main/")));
         for k in [Kind::Speaker, Kind::Segmentation] {
             assert_eq!(r.models.iter().filter(|m| m.kind == k).count(), 1, "one {k:?} model");
         }
@@ -180,5 +208,19 @@ mod tests {
         assert_eq!((t.langs.join(","), t.license.as_ref().map(|l| l.url.as_str())), ("en,ja".to_string(), Some("https://l")));
         let err = chat("Translate this.").unwrap_err();
         assert!(err.contains("t: the chat prompt's user message has no {text}"), "{err}");
+    }
+
+    #[test]
+    fn a_sherpa_model_lists_its_files_and_no_two_models_share_one() {
+        let sherpa = |file: &str| {
+            let tokens = format!(r#"{{"role":"tokens","url":"https://x/tokens.txt","file":"{file}","size":2,"sha256":"y"}}"#);
+            registry(&format!(r#","engine":{{"type":"sherpa","model_type":"transducer"}},"extra":[{tokens}]"#), "")
+        };
+        let r = sherpa("a-tokens.txt").unwrap();
+        let a = r.get("a").unwrap();
+        assert_eq!(a.engine(), Some(Engine::Sherpa { model_type: "transducer".into() }));
+        assert_eq!(a.files().map(|(_, file, size, _)| (file, size)).collect::<Vec<_>>(), [("a.bin", 1), ("a-tokens.txt", 2)]);
+        let err = sherpa("t.bin").unwrap_err();
+        assert!(err.contains("t: another model has a file named t.bin"), "{err}");
     }
 }

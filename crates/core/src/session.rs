@@ -12,6 +12,36 @@ pub struct Transcript {
     pub word_ends: Vec<(usize, usize)>,
 }
 
+impl Transcript {
+    /// From a recognizer that gives its tokens and the time each starts (seconds): a token ends where the next
+    /// one starts, the last at the end of the audio (`len` samples). No word times when the tokens do not spell
+    /// the text (inverse text normalization rewrites numbers, for one) or come without times.
+    pub fn from_tokens(text: &str, tokens: &[String], starts: &[f32], lang: String, len: usize) -> Self {
+        let text = text.trim();
+        // SentencePiece marks where a word starts with "▁".
+        let pieces: Vec<String> = tokens.iter().map(|t| t.replace('\u{2581}', " ")).collect();
+        let spelled = pieces.concat();
+        let mut word_ends = vec![];
+        if starts.len() == tokens.len() && spelled.trim() == text {
+            let lead = spelled.len() - spelled.trim_start().len();
+            let mut end = 0;
+            for (i, piece) in pieces.iter().enumerate() {
+                end += piece.len();
+                let Some(o) = end.checked_sub(lead).filter(|&o| o > 0 && o <= text.len()) else { continue };
+                if unspaced(&lang) || text[o..].chars().next().is_none_or(char::is_whitespace) {
+                    word_ends.push((o, starts.get(i + 1).map_or(len, |&s| ((s * RATE as f32) as usize).min(len))));
+                }
+            }
+        }
+        Self { text: text.to_string(), lang, word_ends }
+    }
+}
+
+/// Languages written without spaces between words: every token a recognizer gives ends a word.
+pub fn unspaced(lang: &str) -> bool {
+    matches!(lang, "ja" | "zh" | "yue" | "th" | "lo" | "km" | "my")
+}
+
 /// Byte offsets where words end: before a space or the end and, as Japanese and Chinese have no spaces,
 /// before every kana or CJK ideograph.
 /// shortcut: kana and CJK ideographs only; add ranges if Thai, Lao, Khmer or Burmese captions repeat words.
@@ -543,8 +573,9 @@ impl Session {
         let glossary: Vec<_> = self.cfg.glossary.iter().filter(|(s, _)| text.contains(s.as_str())).cloned().collect();
         let req = TranslateRequest {
             text,
-            // PLaMo has no plain "zh" code, and Whisper cannot tell Simplified from Traditional; let PLaMo detect it.
-            source_lang: (lang != "zh").then_some(lang),
+            // PLaMo has no plain "zh" code, and Whisper cannot tell Simplified from Traditional; let PLaMo detect it,
+            // as it does a language the recognizer did not name ("").
+            source_lang: (!matches!(lang, "zh" | "")).then_some(lang),
             target_lang: target,
             form: if target == "ja" { self.cfg.form } else { None },
             context: Some(&self.cfg.topic),
@@ -1064,5 +1095,27 @@ mod tests {
             s.handle(Event::Partial { pcm: voices(&[(0.1, 8), (0.2, 1), (0.1, 1)]), start: 3 * SEC }, &mut a, &mut FakeMt(vec![]), &mut |_| {}).unwrap();
         }
         assert_eq!((s.speaker_commits, s.entries.len()), (0, 1));
+    }
+
+    #[test]
+    fn a_language_the_recognizer_did_not_name_is_left_to_the_translator() {
+        let mut mt = FakeMt(vec![]);
+        Session::new(SessionConfig::default()).translate("hola", "", &mut mt, &mut |_| {}).unwrap();
+        assert!(mt.0[0].starts_with("auto>en "), "{:?}", mt.0);
+    }
+
+    #[test]
+    fn word_times_come_from_the_tokens_that_spell_the_text() {
+        let tokens = |t: &[&str]| t.iter().map(|t| t.to_string()).collect::<Vec<_>>();
+        // Japanese: every token ends a word, where the next one starts.
+        let ja = Transcript::from_tokens("今日は。晴れ", &tokens(&["今", "日", "は", "。", "晴", "れ"]), &[0.0, 0.1, 0.2, 0.3, 0.5, 0.6], "ja".into(), SEC);
+        assert_eq!(ja.word_ends, [(3, 1600), (6, 3200), (9, 4800), (12, 8000), (15, 9600), (18, SEC)]);
+        // SentencePiece pieces: a word ends before a space, the last one at the end of the audio.
+        let en = Transcript::from_tokens(" HELLO WORLD", &tokens(&["\u{2581}HE", "LLO", "\u{2581}WORLD"]), &[0.0, 0.2, 0.5], "en".into(), SEC);
+        assert_eq!((en.text.as_str(), en.word_ends), ("HELLO WORLD", vec![(5, 8000), (11, SEC)]));
+        // Text the tokens do not spell, or tokens without times: no word times, the text as it is.
+        let itn = Transcript::from_tokens("3時", &tokens(&["三", "時"]), &[0.0, 0.3], "ja".into(), SEC);
+        assert_eq!((itn.text.as_str(), itn.word_ends.len()), ("3時", 0));
+        assert!(Transcript::from_tokens("今日", &tokens(&["今", "日"]), &[], "ja".into(), SEC).word_ends.is_empty());
     }
 }

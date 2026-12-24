@@ -19,7 +19,7 @@ import { SettingRow, SettingsCard } from "@/components/settings-field"
 import { InlineSelect } from "@/components/controls"
 import { useStore } from "@/app/store"
 import { invoke } from "@/lib/bridge"
-import { formatBytes, modelById, setupState } from "@/lib/setup"
+import { formatBytes, modelById, modelBytes, setupState } from "@/lib/setup"
 import { fill } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { open as openDialog } from "@tauri-apps/plugin-dialog"
@@ -36,7 +36,10 @@ export function ModelsPage() {
   const { t } = i18n
   const s = snapshot.settings
   const { selected, missing, ready } = setupState(snapshot)
-  const totalMissing = missing.reduce((sum, id) => sum + (modelById(snapshot, id)?.size ?? 0), 0)
+  const totalMissing = missing.reduce((sum, id) => {
+    const m = modelById(snapshot, id)
+    return sum + (m ? modelBytes(m) : 0)
+  }, 0)
   const hw = snapshot.hardware
 
   const stepState = (n: number) => (n === 1 ? (selected ? "done" : "current") : n === 2 ? (ready ? "done" : selected ? "current" : "locked") : ready ? "current" : "locked")
@@ -288,6 +291,8 @@ function ModelRow({
   const models = snapshot.registry.models.filter((m) => m.kind === kind)
   const have = snapshot.downloaded.includes(current.id)
   const p = progress[current.id]
+  // sherpa-onnx speech recognition runs on the CPU, like the VAD.
+  const cpuOnly = kind === "vad" || current.engine?.type === "sherpa"
 
   const deviceOptions = [
     { value: "auto", label: t("run_auto") },
@@ -308,11 +313,11 @@ function ModelRow({
               onChange={(id) => void commit((d) => (d.selection![selectionKey] = id))}
               options={models.map((m) => ({
                 value: m.id,
-                label: `${m.label} · ${formatBytes(m.size)}${snapshot.downloaded.includes(m.id) ? " ✓" : ""}`,
+                label: `${m.label} · ${formatBytes(modelBytes(m))}${snapshot.downloaded.includes(m.id) ? " ✓" : ""}`,
               }))}
               className="max-w-[24rem]"
             />
-            {deviceKey && (
+            {deviceKey && !cpuOnly && (
               <InlineSelect
                 ariaLabel={t("run_on")}
                 value={snapshot.settings[deviceKey]}
@@ -321,7 +326,7 @@ function ModelRow({
                 className="min-w-0 max-w-[7.5rem] shrink-0"
               />
             )}
-            {kind === "vad" && (
+            {cpuOnly && (
               <Badge variant="outline" className="hidden font-normal text-muted-foreground sm:inline-flex">
                 CPU
               </Badge>
@@ -355,7 +360,7 @@ function ModelRow({
             </div>
           ) : (
             <span className="text-[12px] text-muted-foreground">
-              {t("model_missing")} · {formatBytes(current.size)}
+              {t("model_missing")} · {formatBytes(modelBytes(current))}
             </span>
           )}
         </div>

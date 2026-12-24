@@ -215,10 +215,14 @@ fn models_dir(app: &AppHandle, s: &Settings) -> PathBuf {
 
 /// A `models.json` in the config dir overrides the bundled one, so models can be added without an app update.
 fn registry(app: &AppHandle) -> Result<Registry, String> {
-    match std::fs::read_to_string(config_dir(app).join("models.json")) {
+    let r = match std::fs::read_to_string(config_dir(app).join("models.json")) {
         Ok(s) => Registry::parse(&s),
         Err(_) => Registry::parse(include_str!("../../models.json")),
-    }
+    }?;
+    // A build without sherpa-onnx cannot run its models, so the settings window does not offer them.
+    #[cfg(not(feature = "sherpa"))]
+    let r = Registry { models: r.models.into_iter().filter(|m| !matches!(m.engine(), Some(overlaysubs_core::registry::Engine::Sherpa { .. }))).collect() };
+    Ok(r)
 }
 
 /// Bump when the terms text changes; users are asked to accept again.
@@ -270,7 +274,7 @@ fn snapshot(app: AppHandle, st: State<App>) -> Result<Snapshot, String> {
     let settings = st.settings.lock().unwrap().clone();
     let registry = registry(&app)?;
     let dir = models_dir(&app, &settings);
-    let downloaded = registry.models.iter().filter(|m| download::present(&dir.join(&m.file), m.size)).map(|m| m.id.clone()).collect();
+    let downloaded = registry.models.iter().filter(|m| download::installed(m, &dir)).map(|m| m.id.clone()).collect();
     Ok(Snapshot {
         running: st.running.lock().unwrap().is_some(),
         overlay_visible: st.overlay_visible.load(Ordering::Relaxed),
@@ -421,7 +425,11 @@ fn delete_model(app: AppHandle, st: State<App>, id: String) -> Result<(), String
     if eng.as_ref().is_some_and(|e| [&e.cfg.ids.asr, &e.cfg.ids.translator, &e.cfg.ids.vad].contains(&&id)) {
         *eng = None;
     }
-    std::fs::remove_file(models_dir(&app, &s).join(m.file)).map_err(|e| e.to_string())
+    let dir = models_dir(&app, &s);
+    for (_, file, ..) in m.files() {
+        std::fs::remove_file(dir.join(file)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 /// Whether a GPU can be used: this build needs a GPU backend and the last hardware probe must have
@@ -465,7 +473,7 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
 fn load_engines(app: &AppHandle, s: &Settings, cfg: &EngineConfig) -> Result<(Box<dyn Asr>, Box<dyn Translator>, PathBuf), String> {
     let reg = registry(app)?;
     let dir = models_dir(app, s);
-    let model = |id: &str| reg.get(id).filter(|m| download::present(&dir.join(&m.file), m.size)).ok_or(format!("model {id} not downloaded"));
+    let model = |id: &str| reg.get(id).filter(|m| download::installed(m, &dir)).ok_or(format!("model {id} not downloaded"));
     let (asr, vad, mt) = (model(&cfg.ids.asr)?, model(&cfg.ids.vad)?, model(&cfg.ids.translator)?);
     let vad = dir.join(&vad.file);
     let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
