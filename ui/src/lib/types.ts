@@ -20,6 +20,12 @@ export interface ModelDef {
   size: number
   sha256: string
   default_for: Tier[]
+  /** Absent for the kind's original engine (whisper.cpp, PLaMo's PFML3 prompt). */
+  engine?: { type: string }
+  /** The languages the model handles, as base codes; absent for every language. */
+  langs?: string[]
+  /** A license the terms of use do not name. */
+  license?: { name: string; url: string }
 }
 
 export interface Registry {

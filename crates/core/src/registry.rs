@@ -1,3 +1,4 @@
+use crate::chat::Prompt;
 use crate::tier::Tier;
 use serde::{Deserialize, Serialize};
 
@@ -22,6 +23,8 @@ pub enum Engine {
     Whisper,
     /// llama.cpp with PLaMo 3 Translate's PFML3 prompt (`pfml`).
     Pfml,
+    /// llama.cpp with the model's own chat template, given the messages in [`Prompt`].
+    Chat(Prompt),
 }
 
 impl Engine {
@@ -29,7 +32,7 @@ impl Engine {
     fn kind(&self) -> Kind {
         match self {
             Engine::Whisper => Kind::Asr,
-            Engine::Pfml => Kind::Translator,
+            Engine::Pfml | Engine::Chat(_) => Kind::Translator,
         }
     }
 }
@@ -49,6 +52,19 @@ pub struct ModelDef {
     /// As `models.json` has it; [`ModelDef::engine`] resolves an absent one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     engine: Option<Engine>,
+    /// The languages the model handles, as base codes ("en", "ja"); empty for every language the app offers.
+    /// The settings window offers only these as translation targets.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub langs: Vec<String>,
+    /// A license the terms of use do not name, shown on the About screen while the model is selected.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub license: Option<License>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct License {
+    pub name: String,
+    pub url: String,
 }
 
 impl ModelDef {
@@ -83,6 +99,11 @@ impl Registry {
         for m in &r.models {
             if let Some(e) = m.engine.as_ref().filter(|e| e.kind() != m.kind) {
                 return Err(format!("models.json: {}: engine {e:?} does not run {:?} models", m.id, m.kind));
+            }
+            if let Some(Engine::Chat(p)) = &m.engine {
+                if !p.user.contains("{text}") {
+                    return Err(format!("models.json: {}: the chat prompt's user message has no {{text}}", m.id));
+                }
             }
         }
         for t in [Tier::Cpu, Tier::Low, Tier::Mid, Tier::High] {
@@ -124,25 +145,40 @@ mod tests {
         }
     }
 
-    /// One model of each kind a session needs, the ASR model's entry extended by `asr_extra` (JSON members).
-    fn registry(asr_extra: &str) -> Result<Registry, String> {
+    /// One model of each kind a session needs, the ASR and translation entries extended by `asr_extra` /
+    /// `mt_extra` (JSON members).
+    fn registry(asr_extra: &str, mt_extra: &str) -> Result<Registry, String> {
         let model = |id: &str, kind: &str, extra: &str| {
             format!(r#"{{"id":"{id}","kind":"{kind}","label":"x","url":"https://x","file":"{id}.bin","size":1,"sha256":"x","default_for":["cpu","low","mid","high"]{extra}}}"#)
         };
-        Registry::parse(&format!(r#"{{"models":[{},{},{}]}}"#, model("a", "asr", asr_extra), model("t", "translator", ""), model("v", "vad", "")))
+        Registry::parse(&format!(r#"{{"models":[{},{},{}]}}"#, model("a", "asr", asr_extra), model("t", "translator", mt_extra), model("v", "vad", "")))
     }
 
     #[test]
     fn a_model_runs_on_its_kinds_engine_unless_models_json_names_one() {
-        let r = registry("").unwrap();
+        let r = registry("", "").unwrap();
         let engines: Vec<_> = ["a", "t", "v"].iter().map(|id| r.get(id).unwrap().engine()).collect();
         assert_eq!(engines, [Some(Engine::Whisper), Some(Engine::Pfml), None]);
         assert!(!serde_json::to_string(&r).unwrap().contains("engine"), "the settings window gets the registry as before");
-        let named = registry(r#","engine":{"type":"whisper"}"#).unwrap();
+        let named = registry(r#","engine":{"type":"whisper"}"#, "").unwrap();
         assert_eq!(named.get("a").unwrap().engine(), Some(Engine::Whisper));
         assert!(serde_json::to_string(&named).unwrap().contains(r#""engine":{"type":"whisper"}"#));
-        let err = registry(r#","engine":{"type":"pfml"}"#).unwrap_err();
+        let err = registry(r#","engine":{"type":"pfml"}"#, "").unwrap_err();
         assert!(err.contains("a: engine Pfml does not run Asr models"), "{err}");
-        assert!(registry(r#","engine":{"type":"nope"}"#).is_err(), "an engine this build does not know");
+        assert!(registry(r#","engine":{"type":"nope"}"#, "").is_err(), "an engine this build does not know");
+    }
+
+    #[test]
+    fn a_chat_model_carries_its_prompt_languages_and_license() {
+        let chat = |user: &str| {
+            let m = format!(r#","engine":{{"type":"chat","system":"Translate to {{target}}.","user":"{user}"}},"langs":["en","ja"],"license":{{"name":"L","url":"https://l"}}"#);
+            registry("", &m)
+        };
+        let r = chat("{text}").unwrap();
+        let t = r.get("t").unwrap();
+        assert_eq!(t.engine(), Some(Engine::Chat(Prompt { system: "Translate to {target}.".into(), user: "{text}".into() })));
+        assert_eq!((t.langs.join(","), t.license.as_ref().map(|l| l.url.as_str())), ("en,ja".to_string(), Some("https://l")));
+        let err = chat("Translate this.").unwrap_err();
+        assert!(err.contains("t: the chat prompt's user message has no {text}"), "{err}");
     }
 }

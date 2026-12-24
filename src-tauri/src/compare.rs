@@ -3,7 +3,7 @@
 //!   cargo test --release -p overlaysubs [--features vulkan] segmentation_compare -- --ignored --nocapture
 //! It replays the app's loop on a virtual clock: audio arrives in real time, the session takes what is
 //! queued when it is free (dropping stale partials), and its commits reach the endpointer when it finishes.
-use crate::engine::{Plamo, Silero, Whisper};
+use crate::engine::{Llama, Silero, Whisper};
 use overlaysubs_core::endpoint::{EndpointConfig, Endpointer, Event};
 use overlaysubs_core::metrics::cer;
 use overlaysubs_core::registry::Registry;
@@ -47,7 +47,7 @@ fn pct(v: &mut [f64], q: f64) -> f64 {
 }
 
 /// Modes: "off" (commit only at the endpointer's final) or "on" (early commits, the default).
-fn run(pcm: &[f32], mode: &str, vad_path: &str, asr: &mut Whisper, mt: &mut Plamo) -> Run {
+fn run(pcm: &[f32], mode: &str, vad_path: &str, asr: &mut Whisper, mt: &mut Llama) -> Run {
     let mut vad = Silero::load(vad_path).unwrap();
     let mut ep = Endpointer::new(EndpointConfig::default());
     let mut s = Session::new(SessionConfig::default());
@@ -182,7 +182,7 @@ fn segmentation_compare() {
     let gpu = env("OVERLAYSUBS_GPU", "0") == "1";
     let threads = std::thread::available_parallelism().unwrap().get();
     let mut asr = Whisper::load(&p(0), &p(2), gpu, threads).unwrap();
-    let mut mt = Plamo::load(&p(1), if gpu { 999 } else { 0 }, threads).unwrap();
+    let mut mt = Llama::load(&p(1), if gpu { 999 } else { 0 }, threads, None).unwrap();
     let pcm = wav(&env("OVERLAYSUBS_WAV", ""));
     let vad_path = asr.vad_path.clone();
     let runs: Vec<Run> = env("OVERLAYSUBS_MODES", "off,on").split(',').map(|m| run(&pcm, m.trim(), &vad_path, &mut asr, &mut mt)).collect();

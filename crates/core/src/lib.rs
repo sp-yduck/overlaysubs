@@ -2,6 +2,7 @@
 pub mod audio;
 pub mod browser_source;
 pub mod cache;
+pub mod chat;
 pub mod device;
 pub mod endpoint;
 pub mod export;
