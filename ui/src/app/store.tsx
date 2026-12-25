@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { invoke, listen } from "@/lib/bridge"
 import { translator, type I18n } from "@/lib/i18n"
 import { dockHeight, overlayConfig } from "@/lib/overlay"
+import { setupState } from "@/lib/setup"
 import { applyTheme } from "@/lib/theme"
 import type {
   Bench,
@@ -376,10 +377,7 @@ export function SettingsProvider({
   }, [page, snapshot.running, snapshot.terms_accepted])
 
   // First launch: the Translate page would be an empty shell without models, so open setup.
-  const setupReady = React.useMemo(() => {
-    const sel = snapshot.settings.selection
-    return !!sel && [sel.vad, sel.asr, sel.translator].every((id) => snapshot.downloaded.includes(id))
-  }, [snapshot.settings.selection, snapshot.downloaded])
+  const setupReady = React.useMemo(() => setupState(snapshot).ready, [snapshot])
   const firstRender = React.useRef(true)
   React.useEffect(() => {
     if (!firstRender.current) return
