@@ -207,7 +207,7 @@ export interface UpdateProgress {
 export interface Commands {
   snapshot: { args: Record<string, never>; result: Snapshot }
   save_settings: { args: { settings: Settings }; result: void }
-  store_cloud_api_key: { args: { kind: "asr" | "translator"; apiKey: string | null }; result: boolean }
+  store_cloud_api_key: { args: { kind: "asr" | "translator"; baseUrl: string; apiKey: string | null }; result: boolean }
   cloud_api_models: { args: { kind: "asr" | "translator"; baseUrl: string; apiKey: string | null }; result: string[] }
   cloud_api_test: { args: { kind: "asr" | "translator"; baseUrl: string; model: string; apiKey: string | null }; result: void }
   accept_terms: { args: Record<string, never>; result: void }

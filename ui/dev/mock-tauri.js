@@ -40,9 +40,9 @@ const settings = {
   asr_backend: "local",
   translator_backend: "local",
   asr_api_base_url: "https://api.openai.com/v1",
-  asr_api_model: "whisper-1",
+  asr_api_model: "gpt-transcribe",
   translator_api_base_url: "https://api.openai.com/v1",
-  translator_api_model: "gpt-4o-mini",
+  translator_api_model: "gpt-6-luna",
   hotkey: "CmdOrCtrl+Shift+T",
   ui_lang: "en",
   overlay: {},
@@ -120,8 +120,8 @@ const commands = {
   cloud_api_models: async ({ kind }) => {
     await new Promise((r) => setTimeout(r, 350))
     return kind === "asr"
-      ? ["whisper-1", "gpt-4o-transcribe", "FunAudioLLM/SenseVoiceSmall"]
-      : ["gpt-4o-mini", "gpt-4o", "Index-Translate-9B", "Qwen/Qwen2.5-7B-Instruct"]
+      ? ["gpt-transcribe", "whisper-1", "FunAudioLLM/SenseVoiceSmall"]
+      : ["gpt-6-luna", "Index-Translate-9B", "Qwen/Qwen2.5-7B-Instruct"]
   },
   cloud_api_test: async ({ baseUrl, apiKey, kind }) => {
     await new Promise((r) => setTimeout(r, 450))

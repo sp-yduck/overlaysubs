@@ -34,7 +34,7 @@ We consider vulnerabilities in the following areas:
 
 - **The app itself** (the Rust code in `src-tauri/`, and in `ui/` the settings window (React / TypeScript, bundled with Vite) and the overlay): audio capture, Tauri IPC commands, window settings, permission (capability) configuration in `src-tauri/capabilities/`, and so on.
 - **Model downloads and integrity**: URL pinning in `models.json`, SHA-256 verification, resume handling (`.part` files), path handling for download destinations.
-- **Local data privacy**: audio, transcripts, and translations are not sent anywhere; there is no telemetry; and the storage location and contents of settings, history, and `terms-accepted`.
+- **Local data privacy**: audio, transcripts, and translations are not sent anywhere unless the user chooses a cloud API; there is no telemetry; API keys stay in the operating system's credential store and are sent only to the server they were saved for; and the storage location and contents of settings, history, and `terms-accepted`.
 - **Distribution artifacts**: the layout of the installers (NSIS / MSI) and the `.dmg`, and bundle configuration.
 - **Terms of use and consent flow**: how consent is stored and when it is shown again (versioning of `terms-accepted`).
 

@@ -56,6 +56,7 @@ import type { Backend, ModelDef } from "@/lib/types"
 type ServiceKind = "asr" | "translator"
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1"
+const DEFAULT_MODEL = { asr: "gpt-transcribe", translator: "gpt-6-luna" }
 
 function shortHost(url: string): string {
   try {
@@ -413,7 +414,7 @@ function PipelineServiceRow({
       ? (s.asr_api_base_url ?? DEFAULT_BASE_URL)
       : (s.translator_api_base_url ?? DEFAULT_BASE_URL)
   const cloudModel =
-    kind === "asr" ? (s.asr_api_model ?? "whisper-1") : (s.translator_api_model ?? "gpt-4o-mini")
+    (kind === "asr" ? s.asr_api_model : s.translator_api_model) ?? DEFAULT_MODEL[kind]
   const apiConfigured = kind === "asr" ? !!snapshot.asr_api_configured : !!snapshot.translator_api_configured
 
   const isCloud = backend === "cloud"
@@ -773,8 +774,7 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
   const savedBaseUrl =
     kind === "asr" ? (s.asr_api_base_url ?? DEFAULT_BASE_URL) : (s.translator_api_base_url ?? DEFAULT_BASE_URL)
   const savedModel =
-    kind === "asr" ? (s.asr_api_model ?? "whisper-1") : (s.translator_api_model ?? "gpt-4o-mini")
-  const configured = kind === "asr" ? !!snapshot.asr_api_configured : !!snapshot.translator_api_configured
+    (kind === "asr" ? s.asr_api_model : s.translator_api_model) ?? DEFAULT_MODEL[kind]
 
   const [baseDraft, setBaseDraft] = React.useState(savedBaseUrl)
   const [modelDraft, setModelDraft] = React.useState(savedModel)
@@ -788,6 +788,10 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
     setModelDraft(savedModel)
   }, [savedBaseUrl, savedModel])
 
+  // The saved key is only ever sent to the server it was saved for; another one needs its own key.
+  const configured =
+    (kind === "asr" ? !!snapshot.asr_api_configured : !!snapshot.translator_api_configured) &&
+    shortHost(baseDraft.trim()) === shortHost(savedBaseUrl)
   const dirty =
     baseDraft.trim() !== savedBaseUrl.trim() ||
     modelDraft.trim() !== savedModel.trim() ||
@@ -809,7 +813,7 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
       let storedKey = false
       try {
         if (key.trim()) {
-          await invoke("store_cloud_api_key", { kind, apiKey: key.trim() })
+          await invoke("store_cloud_api_key", { kind, baseUrl: baseDraft.trim(), apiKey: key.trim() })
           storedKey = true
         }
       } catch (e) {
@@ -830,6 +834,8 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
         if (storedKey) await refresh()
         return
       }
+      // Left in the field, the saved key would go to whatever server is entered next.
+      setKey("")
       await refresh()
       setStatus({ tone: "ok", text: t("cloud_config_saved") })
       toast(t("cloud_config_saved"))
@@ -858,7 +864,7 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
   const removeKey = () => {
     setStatus(null)
     void run(`key-remove:${kind}`, async () => {
-      await invoke("store_cloud_api_key", { kind, apiKey: null })
+      await invoke("store_cloud_api_key", { kind, baseUrl: savedBaseUrl, apiKey: null })
       setKey("")
       await refresh()
       toast(t("cloud_key_removed"))
@@ -888,7 +894,10 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
     <div className="space-y-4">
       <p className="flex items-start gap-2 text-[12px] leading-relaxed text-muted-foreground">
         <Cloud className="mt-0.5 size-3.5 shrink-0" />
-        <span>{t("cloud_compat_note")}</span>
+        <span>
+          {t("cloud_compat_note")}
+          {kind === "asr" && <> {t("cloud_asr_note")}</>}
+        </span>
       </p>
 
       <div className="space-y-3.5">
@@ -975,7 +984,7 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
                   setModelDraft(e.target.value)
                   setStatus(null)
                 }}
-                placeholder={kind === "asr" ? "whisper-1" : "gpt-4o-mini"}
+                placeholder={DEFAULT_MODEL[kind]}
                 spellCheck={false}
               />
               {models.length > 0 && (

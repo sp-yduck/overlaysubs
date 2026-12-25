@@ -108,9 +108,9 @@ impl Default for Settings {
             asr_backend: Backend::Local,
             translator_backend: Backend::Local,
             asr_api_base_url: "https://api.openai.com/v1".into(),
-            asr_api_model: "whisper-1".into(),
+            asr_api_model: "gpt-transcribe".into(),
             translator_api_base_url: "https://api.openai.com/v1".into(),
-            translator_api_model: "gpt-4o-mini".into(),
+            translator_api_model: "gpt-6-luna".into(),
             whisper_gpu: None,
             gpu_layers: None,
             hotkey: "CmdOrCtrl+Shift+T".into(),
@@ -269,7 +269,7 @@ fn registry(app: &AppHandle) -> Result<Registry, String> {
 }
 
 /// Bump when the terms text changes; users are asked to accept again.
-const TERMS_VERSION: &str = "5";
+const TERMS_VERSION: &str = "6";
 
 /// Kept outside settings.json so a settings reset or schema change never re-asks for consent.
 fn terms_accepted(app: &AppHandle) -> bool {
@@ -321,8 +321,8 @@ fn snapshot(app: AppHandle, st: State<App>) -> Result<Snapshot, String> {
     let dir = models_dir(&app, &settings);
     let downloaded = registry.models.iter().filter(|m| download::installed(m, &dir)).map(|m| m.id.clone()).collect();
     Ok(Snapshot {
-        asr_api_configured: cloud_api::key(cloud_api::ApiKind::Asr).ok().flatten().is_some(),
-        translator_api_configured: cloud_api::key(cloud_api::ApiKind::Translator).ok().flatten().is_some(),
+        asr_api_configured: cloud_api::key(cloud_api::ApiKind::Asr, &settings.asr_api_base_url).ok().flatten().is_some(),
+        translator_api_configured: cloud_api::key(cloud_api::ApiKind::Translator, &settings.translator_api_base_url).ok().flatten().is_some(),
         running: st.running.lock().unwrap().is_some(),
         overlay_visible: st.overlay_visible.load(Ordering::Relaxed),
         terms_accepted: terms_accepted(&app),
@@ -427,8 +427,8 @@ fn save_settings(app: AppHandle, st: State<App>, settings: Settings) -> Result<(
 }
 
 #[tauri::command]
-fn store_cloud_api_key(kind: String, api_key: Option<String>) -> Result<bool, String> {
-    cloud_api::set_key(cloud_api::ApiKind::parse(&kind)?, api_key.as_deref())
+fn store_cloud_api_key(kind: String, base_url: String, api_key: Option<String>) -> Result<bool, String> {
+    cloud_api::set_key(cloud_api::ApiKind::parse(&kind)?, &base_url, api_key.as_deref())
 }
 
 #[tauri::command]
@@ -437,7 +437,7 @@ async fn cloud_api_models(kind: String, base_url: String, api_key: Option<String
         let kind = cloud_api::ApiKind::parse(&kind)?;
         let key = match api_key.filter(|value| !value.trim().is_empty()) {
             Some(value) => value,
-            None => cloud_api::key(kind)?.ok_or("E_CLOUD_KEY_REQUIRED|".to_string())?,
+            None => cloud_api::key(kind, &base_url)?.ok_or("E_CLOUD_KEY_REQUIRED|".to_string())?,
         };
         cloud_api::models(&base_url, &key)
     }).await.map_err(|_| "E_CLOUD_NETWORK|".to_string())?
@@ -450,7 +450,7 @@ async fn cloud_api_test(kind: String, base_url: String, model: String, api_key: 
         cloud_api::validate(&base_url, &model)?;
         let key = match api_key.filter(|value| !value.trim().is_empty()) {
             Some(value) => value,
-            None => cloud_api::key(kind)?.ok_or("E_CLOUD_KEY_REQUIRED|".to_string())?,
+            None => cloud_api::key(kind, &base_url)?.ok_or("E_CLOUD_KEY_REQUIRED|".to_string())?,
         };
         cloud_api::models(&base_url, &key).map(|_| ())
     }).await.map_err(|_| "E_CLOUD_NETWORK|".to_string())?
@@ -519,18 +519,21 @@ fn gpu_available(app: &AppHandle) -> bool {
 
 fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
     let s = st.settings.lock().unwrap().clone();
-    let sel = s.selection.clone().unwrap_or_else(|| Selection { asr: String::new(), translator: String::new(), vad: String::new() });
+    let mut sel = s.selection.clone().unwrap_or_else(|| Selection { asr: String::new(), translator: String::new(), vad: String::new() });
     if s.asr_backend == Backend::Local && sel.asr.is_empty() { return Err("E_MODELS_REQUIRED|speech recognition".into()); }
     if s.translator_backend == Backend::Local && sel.translator.is_empty() { return Err("E_MODELS_REQUIRED|translation".into()); }
     if sel.vad.is_empty() { return Err("E_VAD_REQUIRED|".into()); }
-    let asr_api_key = if s.asr_backend == Backend::Cloud { Some(cloud_api::key(cloud_api::ApiKind::Asr)?.ok_or("E_CLOUD_KEY_REQUIRED|asr")?) } else { None };
-    let translator_api_key = if s.translator_backend == Backend::Cloud { Some(cloud_api::key(cloud_api::ApiKind::Translator)?.ok_or("E_CLOUD_KEY_REQUIRED|translator")?) } else { None };
+    let asr_api_key = if s.asr_backend == Backend::Cloud { Some(cloud_api::key(cloud_api::ApiKind::Asr, &s.asr_api_base_url)?.ok_or("E_CLOUD_KEY_REQUIRED|asr")?) } else { None };
+    let translator_api_key = if s.translator_backend == Backend::Cloud { Some(cloud_api::key(cloud_api::ApiKind::Translator, &s.translator_api_base_url)?.ok_or("E_CLOUD_KEY_REQUIRED|translator")?) } else { None };
+    // A cloud stage uses no local model: deleting the selected one must not unload the engines.
+    if asr_api_key.is_some() { sel.asr.clear(); }
+    if translator_api_key.is_some() { sel.translator.clear(); }
     let gpu = gpu_available(app);
     let cfg = EngineConfig {
         ids: sel,
-        asr_gpu: s.asr_device.uses_gpu(gpu),
+        asr_gpu: asr_api_key.is_none() && s.asr_device.uses_gpu(gpu),
         // llama.cpp takes a layer count rather than a flag: all layers on the GPU, or none.
-        gpu_layers: if s.translator_device.uses_gpu(gpu) { 999 } else { 0 },
+        gpu_layers: if translator_api_key.is_none() && s.translator_device.uses_gpu(gpu) { 999 } else { 0 },
         asr_backend: s.asr_backend,
         translator_backend: s.translator_backend,
         asr_api_base_url: s.asr_api_base_url.clone(),
@@ -547,7 +550,7 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
         return Ok(());
     }
     *eng = None;
-    log::info!("loading models {:?}, asr_gpu {}, gpu_layers {}", cfg.ids, cfg.asr_gpu, cfg.gpu_layers);
+    log::info!("loading models {:?}, asr {:?}, translator {:?}, asr_gpu {}, gpu_layers {}", cfg.ids, cfg.asr_backend, cfg.translator_backend, cfg.asr_gpu, cfg.gpu_layers);
     let (asr, mt, vad) = load_engines(app, &s, &cfg, asr_api_key, translator_api_key)?;
     log::info!("models loaded");
     *eng = Some(Engines { cfg, asr, mt, vad });
@@ -716,6 +719,12 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
                 seen = pos;
                 let mut g = engines.lock().unwrap();
                 let Some(e) = g.as_mut() else { return };
+                // A cloud recognizer gets finished utterances only: each draft would upload, and bill, the whole
+                // utterance again.
+                // shortcut: without a pause a caption waits for the endpointer's 15 s limit; use a streaming API if that is too slow.
+                if e.cfg.asr_backend == Backend::Cloud && !ev.is_final() {
+                    continue;
+                }
                 let (asr, mt) = (e.asr.as_mut(), e.mt.as_mut());
                 if let Err(err) = session.handle(ev, asr, mt, &mut emit) {
                     report(&emit_app, err);

@@ -212,7 +212,7 @@ it("tests with draft values, displays full error details without truncation, fet
   expect(container.querySelector('button[aria-label="Choose model"]')).toBeNull()
 })
 
-it("saves cloud settings with camelCase args, keeps key input filled, updates badge to Configured, and allows removing the key", async () => {
+it("saves cloud settings with camelCase args, clears the key input, updates badge to Configured, and allows removing the key", async () => {
   await renderPage(baseSnapshot())
   await click(cloudRadio("Speech recognition"))
 
@@ -224,15 +224,29 @@ it("saves cloud settings with camelCase args, keeps key input filled, updates ba
   await setInput(modelInput, "Index-Translate-9B")
 
   await click(buttonByText("Save settings"))
-  expect(invoke).toHaveBeenCalledWith("store_cloud_api_key", { kind: "asr", apiKey: "sk-saved-secret" })
-  expect(keyInput.value).toBe("sk-saved-secret")
+  expect(invoke).toHaveBeenCalledWith("store_cloud_api_key", {
+    kind: "asr",
+    baseUrl: "https://index-translate.bilibili.com/v1",
+    apiKey: "sk-saved-secret",
+  })
+  expect(keyInput.value).toBe("")
   expect(container.textContent).toContain("Key saved")
   expect(container.textContent).toContain("Configured")
   expect(container.textContent).toContain("Cloud settings saved")
 
+  // Another server needs its own key: the saved one is not offered to it
+  await setInput(urlInput, "https://api.siliconflow.cn/v1")
+  expect(container.textContent).not.toContain("Key saved")
+  expect((buttonByText("Save settings") as HTMLButtonElement).disabled).toBe(true)
+  await setInput(urlInput, "https://index-translate.bilibili.com/v1")
+
   // Remove saved key
   await click(container.querySelector('button[aria-label="Remove saved API key"]'))
-  expect(invoke).toHaveBeenCalledWith("store_cloud_api_key", { kind: "asr", apiKey: null })
+  expect(invoke).toHaveBeenCalledWith("store_cloud_api_key", {
+    kind: "asr",
+    baseUrl: "https://index-translate.bilibili.com/v1",
+    apiKey: null,
+  })
   expect(keyInput.value).toBe("")
   expect(container.textContent).not.toContain("Key saved")
   expect(container.textContent).toContain("Setup needed")
@@ -266,4 +280,24 @@ it("disables benchmark in cloud mode and measures RTF in local-ready mode", asyn
   await click(cloudRadio("Translation"))
   expect((buttonByText("Measure speed") as HTMLButtonElement).disabled).toBe(true)
   expect(container.textContent).toContain("local speed check is unavailable")
+})
+
+it("counts every file of a sherpa-onnx model and shows that it runs on the CPU", async () => {
+  const initial = baseSnapshot()
+  initial.registry.models = [
+    ...MODELS,
+    { id: "k2", kind: "asr", label: "k2", url: "", file: "e.onnx", size: 100_000_000, sha256: "", default_for: [], engine: { type: "sherpa" }, extra: [{ role: "decoder", size: 50_000_000 }] },
+  ]
+  initial.settings.selection!.asr = "k2"
+  await renderPage(initial)
+  expect(container.textContent).toContain("k2 · 0.15 GB")
+  const runOn = '[aria-label="Runs on"]'
+  await click(buttonByText("Configure")) // speech recognition
+  expect(container.querySelector(runOn)).toBeNull()
+  await click(buttonByText("Configure")) // translation
+  expect(container.querySelectorAll(runOn).length).toBe(1)
+
+  // The cloud replaces the model, so its size no longer counts as missing
+  await click(cloudRadio("Speech recognition"))
+  expect(container.textContent).toContain("Local models to download: 1")
 })
