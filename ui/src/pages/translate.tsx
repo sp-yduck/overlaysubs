@@ -38,7 +38,8 @@ export function TranslatePage() {
   )
   // A translation model that handles only some languages (`langs` in models.json) is offered only those as
   // targets. A setting outside them stays listed, and the note below the languages says why it will not work.
-  const translator = s.selection ? modelById(snapshot, s.selection.translator) : undefined
+  // Neither note nor limit applies to a stage that runs in the cloud.
+  const translator = s.selection && s.translator_backend !== "cloud" ? modelById(snapshot, s.selection.translator) : undefined
   const langs = translator?.langs ?? []
   const handles = (code: string) => !langs.length || langs.includes(code.split("-")[0])
   const targetOptions = Object.entries(TARGET_ONLY_LANGS)
@@ -46,7 +47,7 @@ export function TranslatePage() {
     .map(([value, label]) => ({ value, label }))
   const outsideLangs = [s.session.source_lang, s.session.target_lang, s.session.alt_target_lang].some((l) => l && !handles(l))
   // A speech recognition model that knows only some languages: noted until the spoken language is set to one.
-  const asr = s.selection ? modelById(snapshot, s.selection.asr) : undefined
+  const asr = s.selection && s.asr_backend !== "cloud" ? modelById(snapshot, s.selection.asr) : undefined
   const asrLangs = asr?.langs ?? []
   const asrOutside = asrLangs.length > 0 && !asrLangs.includes((s.session.source_lang ?? "").split("-")[0])
   const langNames = (codes: string[]) => codes.map((l) => SOURCE_LANGS[l] ?? l).join(" / ")

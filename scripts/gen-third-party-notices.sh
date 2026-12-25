@@ -607,7 +607,7 @@ SECTION1
   printf 'Upstream: <https://github.com/k2-fsa/sherpa-onnx>\n\n'
   printf 'Bundled files: `sherpa-onnx-c-api.dll` and `sherpa-onnx-cxx-api.dll`\n'
   printf '(Windows), `libsherpa-onnx-c-api.dylib` (macOS). Used for speaker colors\n'
-  printf '(speaker embeddings).\n\n'
+  printf '(speaker embeddings) and to run the ReazonSpeech speech recognition model.\n\n'
   printf 'Copyright: Xiaomi Corporation and the sherpa-onnx contributors\n\n'
   printf 'License text: Apache License 2.0, reproduced in [§4](#4-license-texts).\n\n'
 
@@ -658,7 +658,10 @@ SHA-256 values declared in [`models.json`](https://github.com/sp-yduck/overlaysu
 that covers the Whisper and Silero VAD assets is reproduced in [§4
 ("MIT")](#4-license-texts); the PLaMo assets are governed by the PLaMo
 Community License (revised November 9, 2026) linked in the header of this
-document. The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
+document, and the LFM2 asset, downloaded only if you choose that translation
+model, by the LFM Open License v1.0 linked in its row. The ReazonSpeech assets,
+downloaded only if you choose that speech recognition model, are Apache-2.0,
+whose text is reproduced in [§4](#4-license-texts). The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
 and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 
 | Model file | Repository | Pinned revision | License |
@@ -666,15 +669,19 @@ and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 SECTION2
   jq -r '.models[]
     | select(.kind != "speaker" and .kind != "segmentation")
+    | ., .extra[]?
+    | .file as $file
     | (.url | (capture("^https://huggingface\\.co/(?<repo>[^/]+/[^/]+)/resolve/(?<rev>[0-9a-f]{40})/(?<file>[^/]+)$")
                // (capture("^https://github\\.com/(?<repo>[^/]+/[^/]+)/releases/download/(?<tag>[^/]+)/(?<file>[^/]+)$")
                    | .rev = "release " + .tag + ", SHA-256 in models.json")))
-    | [ .file, .repo, .rev ] | @tsv' "$models_json" > "$tmp/models.tsv"
+    | [ $file, .repo, .rev ] | @tsv' "$models_json" > "$tmp/models.tsv"
   while IFS=$'\t' read -r file repo rev; do
     case "$repo" in
       ggerganov/whisper.cpp) license='MIT (OpenAI Whisper weights, GGML conversion)' ;;
       ggml-org/whisper-vad) license='MIT (Silero VAD)' ;;
       pfnet/plamo-3-translate-*) license='PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>)' ;;
+      LiquidAI/LFM2-*) license="LFM Open License v1.0, by Liquid AI (not open source: commercial use by an organization with annual revenue of US\$10M or more is not licensed; see <https://huggingface.co/$repo/blob/$rev/LICENSE>)" ;;
+      reazon-research/*) license='Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research)' ;;
       *) license='see model card' ;;
     esac
     printf '| %s | `%s` | `%s` | %s |\n' "$file" "$repo" "$rev" "$license"
@@ -689,7 +696,11 @@ SECTION2
   printf '  November 9, 2026), provided by Preferred Networks, Inc. Personal and\n'
   printf '  academic use are free; commercial use requires prior registration with\n'
   printf '  PFN. See\n'
-  printf '  <https://plamo.preferredai.jp/info/plamo-community-license-en>.\n\n'
+  printf '  <https://plamo.preferredai.jp/info/plamo-community-license-en>.\n'
+  printf -- '- ReazonSpeech k2 v2 model weights: Apache-2.0, published by Reazon\n'
+  printf '  Research (trained on the ReazonSpeech v2.0 corpus). Model card:\n'
+  printf '  <https://huggingface.co/reazon-research/reazonspeech-k2-v2>. The app\n'
+  printf '  downloads the files as published; it does not modify them.\n\n'
 
   # --- §3 Rust dependency inventory ----------------------------------------
   printf '## 3. Rust dependency inventory\n\n'

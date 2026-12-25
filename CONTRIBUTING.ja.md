@@ -110,7 +110,7 @@ npx --yes @tauri-apps/cli@^2 build --features metal    # macOS
 | パス | 内容 |
 |---|---|
 | `crates/core/` | エンジン非依存のロジック。ティア選択（`tier.rs`）、モデル定義（`registry.rs`）、PFML3 プロンプト（`pfml.rs`）、発話区切り（`endpoint.rs`）、セッション（`session.rs`）、SRT/TXT 出力（`export.rs`） |
-| `src-tauri/src/` | Tauri アプリ本体。`main.rs`（設定・コマンド・トレイ・ホットキー）、`capture.rs`（WASAPI loopback / マイク）、`engine.rs`（whisper.cpp / llama.cpp アダプタ）、`download.rs`（再開可能・SHA-256 検証付きダウンロード）、`hw.rs`（ハードウェア検出） |
+| `src-tauri/src/` | Tauri アプリ本体。`main.rs`（設定・コマンド・トレイ・ホットキー）、`capture.rs`（WASAPI loopback / マイク）、`engine.rs`（whisper.cpp / llama.cpp アダプタ）、`cloud_api.rs`（OpenAI 互換クラウド API とそのキー）、`download.rs`（再開可能・SHA-256 検証付きダウンロード）、`hw.rs`（ハードウェア検出） |
 | `src-tauri/capabilities/` | Tauri の権限設定。新しい API を使うときはここも更新します。 |
 | `ui/` | 設定画面（React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui、Vite でビルド）とオーバーレイ（`ui/public` の素の ES モジュール）。共通の文言は `ui/shared/i18n.js`、`ui/dev/mock-tauri.js` は `npm run dev` 用の Tauri ブリッジの代替です。 |
 | `models.json` | モデル定義（URL・サイズ・SHA-256・ティア）。 |

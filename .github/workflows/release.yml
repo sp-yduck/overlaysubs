@@ -870,7 +870,7 @@ jobs:
           cat > dist/release-body.md.tmpl <<'BODY'
           Released version: **@@TAG@@**
 
-          OverlaySubs transcribes and translates any audio playing on your PC in real time and shows the result as an overlay of subtitles. Download an installer and run it — no API key is required, and no audio is sent anywhere.
+          OverlaySubs transcribes and translates any audio playing on your PC in real time and shows the result as an overlay of subtitles. Download an installer and run it — no API key is required, and no audio is sent anywhere unless you choose a cloud API.
 
           ## Download
 

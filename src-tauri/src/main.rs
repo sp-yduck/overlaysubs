@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod capture;
+mod cloud_api;
 #[cfg(test)]
 mod compare;
 mod dock;
@@ -19,6 +20,7 @@ use overlaysubs_core::registry::{Registry, Selection};
 use overlaysubs_core::session::{Asr, Caption, Session, SessionConfig, Translator};
 use overlaysubs_core::tier::{self, Hardware, Tier};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc;
@@ -34,18 +36,33 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 /// the GPU choices instead of offering a switch that the build cannot honour.
 const GPU_BUILD: bool = cfg!(any(feature = "vulkan", feature = "cuda", feature = "metal"));
 
+fn digest_hex(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<Vec<_>>()
+        .join("")
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct Settings {
     models_dir: Option<PathBuf>,
     tier: Option<Tier>,
     selection: Option<Selection>,
+    #[serde(deserialize_with = "source_or_default")]
     source: Source,
     session: SessionConfig,
     /// Where each model runs. Auto uses the GPU when this build has the backend and the hardware
     /// probe found one. VAD has no setting: whisper.cpp forces the GPU VAD off upstream.
     asr_device: Device,
     translator_device: Device,
+    asr_backend: Backend,
+    translator_backend: Backend,
+    asr_api_base_url: String,
+    asr_api_model: String,
+    translator_api_base_url: String,
+    translator_api_model: String,
     /// Written by builds before the per-model choice, parsed only so `migrate` can carry a CPU
     /// choice over; never serialized, so the keys disappear from settings.json on the next save.
     #[serde(default, skip_serializing)]
@@ -70,6 +87,14 @@ struct Settings {
     dock: dock::Spec,
 }
 
+/// A settings file written by a newer build can name a source this build does not have yet
+/// (downgrading after trying a prerelease). Only the source falls back to the default then, instead
+/// of the whole file failing to parse and every other setting being reset (#80).
+fn source_or_default<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Source, D::Error> {
+    let source = serde_json::Value::deserialize(d)?;
+    Ok(serde_json::from_value(source).unwrap_or_else(|_| Settings::default().source))
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -80,6 +105,12 @@ impl Default for Settings {
             session: SessionConfig::default(),
             asr_device: Device::Auto,
             translator_device: Device::Auto,
+            asr_backend: Backend::Local,
+            translator_backend: Backend::Local,
+            asr_api_base_url: "https://api.openai.com/v1".into(),
+            asr_api_model: "gpt-transcribe".into(),
+            translator_api_base_url: "https://api.openai.com/v1".into(),
+            translator_api_model: "gpt-6-luna".into(),
             whisper_gpu: None,
             gpu_layers: None,
             hotkey: "CmdOrCtrl+Shift+T".into(),
@@ -94,6 +125,10 @@ impl Default for Settings {
         }
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+enum Backend { #[default] Local, Cloud }
 
 impl Settings {
     /// Folds the removed `whisper_gpu` / `gpu_layers` settings into the per-model choice and drops
@@ -118,6 +153,14 @@ struct EngineConfig {
     ids: Selection,
     asr_gpu: bool,
     gpu_layers: u32,
+    asr_backend: Backend,
+    translator_backend: Backend,
+    asr_api_base_url: String,
+    asr_api_model: String,
+    translator_api_base_url: String,
+    translator_api_model: String,
+    asr_api_key_hash: Option<String>,
+    translator_api_key_hash: Option<String>,
 }
 
 struct Engines {
@@ -226,7 +269,7 @@ fn registry(app: &AppHandle) -> Result<Registry, String> {
 }
 
 /// Bump when the terms text changes; users are asked to accept again.
-const TERMS_VERSION: &str = "5";
+const TERMS_VERSION: &str = "6";
 
 /// Kept outside settings.json so a settings reset or schema change never re-asks for consent.
 fn terms_accepted(app: &AppHandle) -> bool {
@@ -249,6 +292,8 @@ fn save(app: &AppHandle, s: &Settings) -> Result<(), String> {
 #[derive(Serialize)]
 struct Snapshot {
     settings: Settings,
+    asr_api_configured: bool,
+    translator_api_configured: bool,
     terms_accepted: bool,
     registry: Registry,
     downloaded: Vec<String>,
@@ -276,6 +321,8 @@ fn snapshot(app: AppHandle, st: State<App>) -> Result<Snapshot, String> {
     let dir = models_dir(&app, &settings);
     let downloaded = registry.models.iter().filter(|m| download::installed(m, &dir)).map(|m| m.id.clone()).collect();
     Ok(Snapshot {
+        asr_api_configured: cloud_api::key(cloud_api::ApiKind::Asr, &settings.asr_api_base_url).ok().flatten().is_some(),
+        translator_api_configured: cloud_api::key(cloud_api::ApiKind::Translator, &settings.translator_api_base_url).ok().flatten().is_some(),
         running: st.running.lock().unwrap().is_some(),
         overlay_visible: st.overlay_visible.load(Ordering::Relaxed),
         terms_accepted: terms_accepted(&app),
@@ -379,6 +426,36 @@ fn save_settings(app: AppHandle, st: State<App>, settings: Settings) -> Result<(
     sync_browser_source(&st, &settings)
 }
 
+#[tauri::command]
+fn store_cloud_api_key(kind: String, base_url: String, api_key: Option<String>) -> Result<bool, String> {
+    cloud_api::set_key(cloud_api::ApiKind::parse(&kind)?, &base_url, api_key.as_deref())
+}
+
+#[tauri::command]
+async fn cloud_api_models(kind: String, base_url: String, api_key: Option<String>) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let kind = cloud_api::ApiKind::parse(&kind)?;
+        let key = match api_key.filter(|value| !value.trim().is_empty()) {
+            Some(value) => value,
+            None => cloud_api::key(kind, &base_url)?.ok_or("E_CLOUD_KEY_REQUIRED|".to_string())?,
+        };
+        cloud_api::models(&base_url, &key)
+    }).await.map_err(|_| "E_CLOUD_NETWORK|".to_string())?
+}
+
+#[tauri::command]
+async fn cloud_api_test(kind: String, base_url: String, model: String, api_key: Option<String>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let kind = cloud_api::ApiKind::parse(&kind)?;
+        cloud_api::validate(&base_url, &model)?;
+        let key = match api_key.filter(|value| !value.trim().is_empty()) {
+            Some(value) => value,
+            None => cloud_api::key(kind, &base_url)?.ok_or("E_CLOUD_KEY_REQUIRED|".to_string())?,
+        };
+        cloud_api::models(&base_url, &key).map(|_| ())
+    }).await.map_err(|_| "E_CLOUD_NETWORK|".to_string())?
+}
+
 #[derive(Serialize)]
 struct Detected {
     hardware: Hardware,
@@ -442,13 +519,29 @@ fn gpu_available(app: &AppHandle) -> bool {
 
 fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
     let s = st.settings.lock().unwrap().clone();
-    let sel = s.selection.clone().ok_or("no models selected")?;
+    let mut sel = s.selection.clone().unwrap_or_else(|| Selection { asr: String::new(), translator: String::new(), vad: String::new() });
+    if s.asr_backend == Backend::Local && sel.asr.is_empty() { return Err("E_MODELS_REQUIRED|speech recognition".into()); }
+    if s.translator_backend == Backend::Local && sel.translator.is_empty() { return Err("E_MODELS_REQUIRED|translation".into()); }
+    if sel.vad.is_empty() { return Err("E_VAD_REQUIRED|".into()); }
+    let asr_api_key = if s.asr_backend == Backend::Cloud { Some(cloud_api::key(cloud_api::ApiKind::Asr, &s.asr_api_base_url)?.ok_or("E_CLOUD_KEY_REQUIRED|asr")?) } else { None };
+    let translator_api_key = if s.translator_backend == Backend::Cloud { Some(cloud_api::key(cloud_api::ApiKind::Translator, &s.translator_api_base_url)?.ok_or("E_CLOUD_KEY_REQUIRED|translator")?) } else { None };
+    // A cloud stage uses no local model: deleting the selected one must not unload the engines.
+    if asr_api_key.is_some() { sel.asr.clear(); }
+    if translator_api_key.is_some() { sel.translator.clear(); }
     let gpu = gpu_available(app);
     let cfg = EngineConfig {
         ids: sel,
-        asr_gpu: s.asr_device.uses_gpu(gpu),
+        asr_gpu: asr_api_key.is_none() && s.asr_device.uses_gpu(gpu),
         // llama.cpp takes a layer count rather than a flag: all layers on the GPU, or none.
-        gpu_layers: if s.translator_device.uses_gpu(gpu) { 999 } else { 0 },
+        gpu_layers: if translator_api_key.is_none() && s.translator_device.uses_gpu(gpu) { 999 } else { 0 },
+        asr_backend: s.asr_backend,
+        translator_backend: s.translator_backend,
+        asr_api_base_url: s.asr_api_base_url.clone(),
+        asr_api_model: s.asr_api_model.clone(),
+        translator_api_base_url: s.translator_api_base_url.clone(),
+        translator_api_model: s.translator_api_model.clone(),
+        asr_api_key_hash: asr_api_key.as_ref().map(|k| digest_hex(k.as_bytes())),
+        translator_api_key_hash: translator_api_key.as_ref().map(|k| digest_hex(k.as_bytes())),
     };
     let mut eng = st.engines.lock().unwrap();
     // Compare the requested config: after a CPU fallback the loaded engines are on the CPU but a
@@ -457,8 +550,8 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
         return Ok(());
     }
     *eng = None;
-    log::info!("loading models {:?}, asr_gpu {}, gpu_layers {}", cfg.ids, cfg.asr_gpu, cfg.gpu_layers);
-    let (asr, mt, vad) = load_engines(app, &s, &cfg)?;
+    log::info!("loading models {:?}, asr {:?}, translator {:?}, asr_gpu {}, gpu_layers {}", cfg.ids, cfg.asr_backend, cfg.translator_backend, cfg.asr_gpu, cfg.gpu_layers);
+    let (asr, mt, vad) = load_engines(app, &s, &cfg, asr_api_key, translator_api_key)?;
     log::info!("models loaded");
     *eng = Some(Engines { cfg, asr, mt, vad });
     Ok(())
@@ -469,17 +562,23 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
 /// would otherwise leave the app unable to start translating at all. Both are retried rather than
 /// the one that failed: the first engine may already hold a GPU context on the backend that just
 /// failed, and a half-GPU/half-CPU pair is harder to reason about than the documented CPU setup.
-/// Each model runs on the engine `models.json` gives it (`engine::load_asr` / `load_translator`).
-fn load_engines(app: &AppHandle, s: &Settings, cfg: &EngineConfig) -> Result<(Box<dyn Asr>, Box<dyn Translator>, PathBuf), String> {
+/// Each stage runs on the engine `models.json` gives its model (`engine::load_asr` / `load_translator`), or
+/// in the cloud when it has an API key here; a cloud stage needs no downloaded model.
+fn load_engines(app: &AppHandle, s: &Settings, cfg: &EngineConfig, asr_api_key: Option<String>, translator_api_key: Option<String>) -> Result<(Box<dyn Asr>, Box<dyn Translator>, PathBuf), String> {
     let reg = registry(app)?;
     let dir = models_dir(app, s);
     let model = |id: &str| reg.get(id).filter(|m| download::installed(m, &dir)).ok_or(format!("model {id} not downloaded"));
-    let (asr, vad, mt) = (model(&cfg.ids.asr)?, model(&cfg.ids.vad)?, model(&cfg.ids.translator)?);
-    let vad = dir.join(&vad.file);
+    let vad = dir.join(&model(&cfg.ids.vad)?.file);
     let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
     let load = |asr_gpu: bool, gpu_layers: u32| {
-        let asr = engine::load_asr(asr, &dir, &vad, asr_gpu, threads)?;
-        let mt = engine::load_translator(mt, &dir, gpu_layers, threads)?;
+        let asr: Box<dyn Asr> = match &asr_api_key {
+            None => engine::load_asr(model(&cfg.ids.asr)?, &dir, &vad, asr_gpu, threads)?,
+            Some(key) => Box::new(cloud_api::OpenAiAsr::new(&cfg.asr_api_base_url, &cfg.asr_api_model, key.clone())?),
+        };
+        let mt: Box<dyn Translator> = match &translator_api_key {
+            None => engine::load_translator(model(&cfg.ids.translator)?, &dir, gpu_layers, threads)?,
+            Some(key) => Box::new(cloud_api::OpenAiTranslator::new(&cfg.translator_api_base_url, &cfg.translator_api_model, key.clone())?),
+        };
         Ok::<_, String>((asr, mt))
     };
     let (asr, mt) = match load(cfg.asr_gpu, cfg.gpu_layers) {
@@ -620,6 +719,12 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
                 seen = pos;
                 let mut g = engines.lock().unwrap();
                 let Some(e) = g.as_mut() else { return };
+                // A cloud recognizer gets finished utterances only: each draft would upload, and bill, the whole
+                // utterance again.
+                // shortcut: without a pause a caption waits for the endpointer's 15 s limit; use a streaming API if that is too slow.
+                if e.cfg.asr_backend == Backend::Cloud && !ev.is_final() {
+                    continue;
+                }
                 let (asr, mt) = (e.asr.as_mut(), e.mt.as_mut());
                 if let Err(err) = session.handle(ev, asr, mt, &mut emit) {
                     report(&emit_app, err);
@@ -1163,12 +1268,23 @@ fn main() {
             let path = config_dir(&h).join("settings.json");
             let mut s: Settings = match std::fs::read_to_string(&path) {
                 Err(_) => Settings::default(),
-                Ok(j) => serde_json::from_str(&j).unwrap_or_else(|e| {
-                    // Keep the unreadable file instead of silently overwriting it on the next save.
-                    log::error!("settings.json: {e}; moved to settings.json.bak");
-                    let _ = std::fs::rename(&path, path.with_extension("json.bak"));
-                    Settings::default()
-                }),
+                Ok(j) => match overlaysubs_core::lenient::parse(&j) {
+                    Ok((s, unread)) => {
+                        if !unread.is_empty() {
+                            // Values from another version (#80): only they fall back to the default. The next
+                            // save writes the file without them, so keep it as it was.
+                            log::warn!("settings.json: {unread:?} not readable by this version, left at the default; the file as it was is kept as settings.json.bak");
+                            let _ = std::fs::copy(&path, path.with_extension("json.bak"));
+                        }
+                        s
+                    }
+                    Err(e) => {
+                        // Keep the unreadable file instead of silently overwriting it on the next save.
+                        log::error!("settings.json: {e}; moved to settings.json.bak");
+                        let _ = std::fs::rename(&path, path.with_extension("json.bak"));
+                        Settings::default()
+                    }
+                },
             };
             // One-time: turn the removed GPU settings into the per-model choice before anything uses them.
             s.migrate();
@@ -1225,7 +1341,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            snapshot, save_settings, detect, download, delete_model, benchmark, start, stop, history, export_history, terms_text, accept_terms, set_click_through, reset_overlay_position, open_url, show_overlay, set_overlay_preview, check_update, download_update, install_update, startup_error, audio_apps, ui_error, read_log, save_log
+            snapshot, save_settings, store_cloud_api_key, cloud_api_models, cloud_api_test, detect, download, delete_model, benchmark, start, stop, history, export_history, terms_text, accept_terms, set_click_through, reset_overlay_position, open_url, show_overlay, set_overlay_preview, check_update, download_update, install_update, startup_error, audio_apps, ui_error, read_log, save_log
         ])
         .build(tauri::generate_context!())
         .expect("error while building overlaysubs")
@@ -1413,6 +1529,20 @@ mod tests {
     }
 
     #[test]
+    fn unknown_source_kind_keeps_the_rest_of_the_settings() {
+        // A settings.json from a newer build whose source this build does not know yet: only the
+        // source falls back to the default, the models folder and target language survive (#80).
+        let s: Settings = serde_json::from_str(r#"{"models_dir":"/models","source":{"kind":"future-source","device":null},"session":{"target_lang":"ja"}}"#).unwrap();
+        assert_eq!(s.source, Source::System { device: None });
+        assert_eq!(s.models_dir.as_deref(), Some(std::path::Path::new("/models")));
+        assert_eq!(s.session.target_lang, "ja");
+
+        // A source this build knows is read as before.
+        let s: Settings = serde_json::from_str(r#"{"source":{"kind":"mic","device":"USB Mic"}}"#).unwrap();
+        assert_eq!(s.source, Source::Mic { device: Some("USB Mic".into()) });
+    }
+
+    #[test]
     fn saved_settings_write_the_device_choices_and_drop_the_legacy_keys() {
         // The legacy fields only ever parse: a save must not bring them back, or the UI would keep
         // showing (and migrating) settings that no longer exist.
@@ -1428,5 +1558,16 @@ mod tests {
         let defaults = serde_json::to_value(Settings::default()).unwrap();
         assert_eq!(defaults["asr_device"], "auto");
         assert_eq!(defaults["translator_device"], "auto");
+    }
+
+    #[test]
+    fn settings_from_a_newer_build_lose_only_what_this_build_cannot_read() {
+        // #80: a tier and a dock edge this build does not have. What it can read survives: the
+        // models folder and the target language are what the whole-file reset cost.
+        let json = r#"{"dock":{"edge":"left","height":80.0},"models_dir":"/models","session":{"target_lang":"ja"},"tier":"ultra"}"#;
+        let (s, unread) = overlaysubs_core::lenient::parse::<Settings>(json).unwrap();
+        assert_eq!(unread, ["dock.edge", "tier"]);
+        assert_eq!((s.tier, s.dock), (None, dock::Spec { height: 80.0, ..Default::default() }));
+        assert_eq!((s.models_dir.as_deref(), s.session.target_lang.as_str()), (Some(std::path::Path::new("/models")), "ja"));
     }
 }
