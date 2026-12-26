@@ -222,6 +222,12 @@ export function TranslatePage() {
             {t("input_restart_note")}
           </p>
         )}
+        {/* sherpa-onnx names no language, so with several to choose from only the user can say which. */}
+        {asr?.engine?.type === "sherpa" && !spoken && (
+          <p className="border-t border-border/60 px-5 py-2.5 text-[12px] text-muted-foreground">
+            {fill(t("asr_auto_note"), { model: asr.label })}
+          </p>
+        )}
         {asr && asrMisses && (
           <p className="border-t border-border/60 px-5 py-2.5 text-[12px] text-warning">
             {fill(t("asr_langs_note"), { model: asr.label, langs: asrMisses })}

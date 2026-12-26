@@ -13,6 +13,7 @@ vi.mock("@/lib/bridge", () => ({ invoke: vi.fn(), listen: vi.fn().mockResolvedVa
 
 const WHISPER = "whisper-large-v3-turbo"
 const REAZON = "reazonspeech-k2-v2-int8"
+const PARAKEET = "parakeet-ultra-int8"
 const PLAMO = "plamo-3-translate-8b-q4_k_m"
 const LFM2 = "lfm2-350m-enjp-mt-q8_0"
 
@@ -95,4 +96,14 @@ it("keeps a language the models do not handle, and says which model", async () =
   expect(await offered("If already in that language")).not.toContain("Português")
   expect(container.textContent).toContain("ReazonSpeech k2 v2 (int8) does not support English")
   expect(container.textContent).toContain("PLaMo 3 Translate 8B (Q4_K_M) does not support Português")
+})
+
+it.each([
+  ["Parakeet has not been told the language", PARAKEET, null, true],
+  ["Parakeet has", PARAKEET, "de", false],
+  ["ReazonSpeech knows only one", REAZON, null, false],
+  ["Whisper detects it", WHISPER, null, false],
+] as const)("asks for the spoken language only when nothing says it: %s", async (_, asr, source_lang, asks) => {
+  await render(asr, PLAMO, { source_lang })
+  expect(container.textContent!.includes("does not say which language it heard")).toBe(asks)
 })

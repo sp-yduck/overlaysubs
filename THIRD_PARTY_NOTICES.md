@@ -172,7 +172,8 @@ Upstream: <https://github.com/k2-fsa/sherpa-onnx>
 
 Bundled files: `sherpa-onnx-c-api.dll` and `sherpa-onnx-cxx-api.dll`
 (Windows), `libsherpa-onnx-c-api.dylib` (macOS). Used for speaker colors
-(speaker embeddings) and to run the ReazonSpeech speech recognition model.
+(speaker embeddings) and to run the speech recognition models ReazonSpeech,
+Kanaria, Haas-ja and Parakeet Ultra.
 
 Copyright: Xiaomi Corporation and the sherpa-onnx contributors
 
@@ -277,9 +278,10 @@ that covers the Whisper and Silero VAD assets is reproduced in [§4
 ("MIT")](#4-license-texts); the PLaMo assets are governed by the PLaMo
 Community License (revised November 9, 2026) linked in the header of this
 document, and the LFM2 asset, downloaded only if you choose that translation
-model, by the LFM Open License v1.0 linked in its row. The ReazonSpeech assets,
-downloaded only if you choose that speech recognition model, are Apache-2.0,
-whose text is reproduced in [§4](#4-license-texts). The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
+model, by the LFM Open License v1.0 linked in its row. The ReazonSpeech, Kanaria,
+Haas-ja and Hy-MT3 assets are Apache-2.0, whose text is reproduced in
+[§4](#4-license-texts), and the Parakeet Ultra assets CC-BY-4.0, linked in their
+rows; each is downloaded only if you choose that model. The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
 and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 
 | Model file | Repository | Pinned revision | License |
@@ -293,12 +295,25 @@ and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 | reazonspeech-k2-v2-decoder.onnx | `reazon-research/reazonspeech-k2-v2` | `291488c8151be24d7da4bf7af26e533fad96e407` | Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research) |
 | reazonspeech-k2-v2-joiner.int8.onnx | `reazon-research/reazonspeech-k2-v2` | `291488c8151be24d7da4bf7af26e533fad96e407` | Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research) |
 | reazonspeech-k2-v2-tokens.txt | `reazon-research/reazonspeech-k2-v2` | `291488c8151be24d7da4bf7af26e533fad96e407` | Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research) |
+| kanaria-v1.0-encoder.q8.onnx | `Parakeet-Inc/kanaria` | `3aa46a13011f357e7acb029e1ab0b4fa0986036a` | Apache-2.0 (Kanaria v1.0, by Parakeet Inc.) |
+| kanaria-v1.0-decoder.onnx | `Parakeet-Inc/kanaria` | `3aa46a13011f357e7acb029e1ab0b4fa0986036a` | Apache-2.0 (Kanaria v1.0, by Parakeet Inc.) |
+| kanaria-v1.0-joiner.onnx | `Parakeet-Inc/kanaria` | `3aa46a13011f357e7acb029e1ab0b4fa0986036a` | Apache-2.0 (Kanaria v1.0, by Parakeet Inc.) |
+| kanaria-v1.0-tokens.txt | `Parakeet-Inc/kanaria` | `3aa46a13011f357e7acb029e1ab0b4fa0986036a` | Apache-2.0 (Kanaria v1.0, by Parakeet Inc.) |
+| haas-ja-v1.5-encoder.int8.onnx | `sakurasui/Haas-ja-v1.5-sherpa-onnx-int8` | `a37a9abef13de1d96eaf3723f791f4c03701cb9c` | Apache-2.0 (Haas-ja v1.5, by Third Intelligence; unofficial ONNX conversion) |
+| haas-ja-v1.5-decoder.onnx | `sakurasui/Haas-ja-v1.5-sherpa-onnx-int8` | `a37a9abef13de1d96eaf3723f791f4c03701cb9c` | Apache-2.0 (Haas-ja v1.5, by Third Intelligence; unofficial ONNX conversion) |
+| haas-ja-v1.5-joiner.onnx | `sakurasui/Haas-ja-v1.5-sherpa-onnx-int8` | `a37a9abef13de1d96eaf3723f791f4c03701cb9c` | Apache-2.0 (Haas-ja v1.5, by Third Intelligence; unofficial ONNX conversion) |
+| haas-ja-v1.5-tokens.txt | `sakurasui/Haas-ja-v1.5-sherpa-onnx-int8` | `a37a9abef13de1d96eaf3723f791f4c03701cb9c` | Apache-2.0 (Haas-ja v1.5, by Third Intelligence; unofficial ONNX conversion) |
+| parakeet-ultra-encoder.int8.onnx | `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` | `4b0343cafa24552cee726dedd0c36d7aaf97d87d` | CC-BY-4.0, <https://creativecommons.org/licenses/by/4.0/> (Parakeet Ultra, by Moondream; ONNX conversion) |
+| parakeet-ultra-decoder.int8.onnx | `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` | `4b0343cafa24552cee726dedd0c36d7aaf97d87d` | CC-BY-4.0, <https://creativecommons.org/licenses/by/4.0/> (Parakeet Ultra, by Moondream; ONNX conversion) |
+| parakeet-ultra-joiner.int8.onnx | `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` | `4b0343cafa24552cee726dedd0c36d7aaf97d87d` | CC-BY-4.0, <https://creativecommons.org/licenses/by/4.0/> (Parakeet Ultra, by Moondream; ONNX conversion) |
+| parakeet-ultra-tokens.txt | `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` | `4b0343cafa24552cee726dedd0c36d7aaf97d87d` | CC-BY-4.0, <https://creativecommons.org/licenses/by/4.0/> (Parakeet Ultra, by Moondream; ONNX conversion) |
 | plamo-3-translate-31b-Q4_K_M.gguf | `pfnet/plamo-3-translate-31b-GGUF` | `7970aee3005211df5d90740a3e009a9b26be4df9` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-8b-Q4_K_M.gguf | `pfnet/plamo-3-translate-8b-GGUF` | `2234f168757f570714b333049c9d018161ec5277` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-8b-Q3_K_M.gguf | `pfnet/plamo-3-translate-8b-GGUF` | `2234f168757f570714b333049c9d018161ec5277` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-2b-Q4_K_M.gguf | `pfnet/plamo-3-translate-2b-GGUF` | `232fbd7916519edecddfdae0beae7e76fe70453f` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-0.8b-Q4_K_M.gguf | `pfnet/plamo-3-translate-0.8b-GGUF` | `dbeb0856cb0b004b484f190bb71dd65876297013` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | LFM2-350M-ENJP-MT-Q8_0.gguf | `LiquidAI/LFM2-350M-ENJP-MT-GGUF` | `889c88c3d3681b4f342ae210a1d2a1369aba0e10` | LFM Open License v1.0, by Liquid AI (not open source: commercial use by an organization with annual revenue of US$10M or more is not licensed; see <https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT-GGUF/blob/889c88c3d3681b4f342ae210a1d2a1369aba0e10/LICENSE>) |
+| Hy-MT3-7B-Q4_K_M.gguf | `tencent/Hy-MT3-7B-GGUF` | `4447cb3fa166b0a9b7219fe942a7fa979ac46423` | Apache-2.0 (Hy-MT3, by Tencent) |
 | ggml-silero-v6.2.0.bin | `ggml-org/whisper-vad` | `9ffd54a1e1ee413ddf265af9913beaf518d1639b` | MIT (Silero VAD) |
 
 Attribution for the MIT-licensed model weights and the VAD model:
@@ -314,8 +329,25 @@ Attribution for the MIT-licensed model weights and the VAD model:
   <https://plamo.preferredai.jp/info/plamo-community-license-en>.
 - ReazonSpeech k2 v2 model weights: Apache-2.0, published by Reazon
   Research (trained on the ReazonSpeech v2.0 corpus). Model card:
-  <https://huggingface.co/reazon-research/reazonspeech-k2-v2>. The app
-  downloads the files as published; it does not modify them.
+  <https://huggingface.co/reazon-research/reazonspeech-k2-v2>.
+- Kanaria v1.0 model weights: Apache-2.0, published by Parakeet Inc.
+  Fine-tuned from ReazonSpeech k2 v2 (Reazon Human Interaction Lab,
+  Apache-2.0); part of the encoder was initialized from ModernBERT-Ja-70M
+  (Copyright (c) 2025 SB Intuitions, MIT). Model card:
+  <https://huggingface.co/Parakeet-Inc/kanaria>.
+- Haas-ja v1.5 model weights: Apache-2.0, by Third Intelligence
+  (<https://huggingface.co/third-intelligence/Haas-ja-v1.5>). The files are an
+  unofficial conversion to ONNX with an int8 encoder, not endorsed by Third
+  Intelligence: <https://huggingface.co/sakurasui/Haas-ja-v1.5-sherpa-onnx-int8>.
+- Parakeet Ultra model weights: CC-BY-4.0, by Moondream
+  (<https://huggingface.co/moondream/parakeet-ultra>), post-trained from NVIDIA
+  parakeet-tdt-0.6b-v3 (<https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3>).
+  The files are an int8 conversion to ONNX:
+  <https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8>.
+- Hy-MT3 7B model weights: Apache-2.0, Copyright (C) 2026 Tencent. Model card:
+  <https://huggingface.co/tencent/Hy-MT3-7B-GGUF>.
+
+The app downloads the files as published; it does not modify them.
 
 ## 3. Rust dependency inventory
 

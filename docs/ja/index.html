@@ -246,7 +246,7 @@
             <li><strong>履歴</strong>: 最近の字幕をテキスト / SRT で保存</li>
             <li><strong>表示言語</strong>: 日本語 / English / 中文（繁體字・簡体字）</li>
             <li><strong>テーマ</strong>: システムに合わせる（既定）/ ライト / ダーク。表示言語の横のボタンで切り替えます</li>
-            <li><strong>モデルの準備</strong>: 使用する Whisper / PLaMo / VAD モデルと、Whisper / PLaMo それぞれの「実行先」（自動 / GPU / CPU。各モデルの横で選択）。VAD は常に CPU で動作します。PLaMo の代わりに、英語と日本語の間だけを訳す LFM2-350M-ENJP-MT も、Whisper の代わりに、日本語だけを認識して CPU で動作する ReazonSpeech k2 v2 も選べます</li>
+            <li><strong>モデルの準備</strong>: 使用する Whisper / PLaMo / VAD モデルと、Whisper / PLaMo それぞれの「実行先」（自動 / GPU / CPU。各モデルの横で選択）。VAD は常に CPU で動作します。Whisper の代わりに、日本語だけを認識する ReazonSpeech k2 v2・Kanaria v1.0・Haas-ja v1.5 や、英語などヨーロッパの言語を認識する Parakeet Ultra も選べます（いずれも CPU で動作します）。PLaMo の代わりに、英語と日本語の間だけを訳す LFM2-350M-ENJP-MT や、Hy-MT3 7B も選べます</li>
             <li><strong>モデルの保存先</strong>: 「モデルの準備」の下の「保存先」</li>
           </ul>
           <figure>
@@ -395,7 +395,7 @@
             <p><strong>MIT ライセンス</strong>です。全文は <a href="https://github.com/sp-yduck/overlaysubs/blob/main/LICENSE">LICENSE</a> にあります。</p>
             <p>同梱している whisper.cpp / llama.cpp / ggml（MIT）、Windows 版の Vulkan ローダー（Apache-2.0）、設定画面の JavaScript ライブラリ（React、Radix UI など）などのサードパーティライセンスは
               <a href="https://github.com/sp-yduck/overlaysubs/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> にまとめています。
-              Whisper モデル（MIT）と Silero VAD（MIT）は、それぞれのライセンスに従います。LFM2-350M-ENJP-MT を選んだ場合は LFM Open License v1.0 に、ReazonSpeech k2 v2 を選んだ場合は Apache-2.0 に従います（選んだモデルのライセンスへのリンクは「情報」画面にあります）。</p>
+              Whisper モデル（MIT）と Silero VAD（MIT）は、それぞれのライセンスに従います。ほかのモデルを選んだ場合も、それぞれのライセンスに従います。ReazonSpeech k2 v2・Kanaria v1.0・Haas-ja v1.5・Hy-MT3 7B は Apache-2.0、Moondream の Parakeet Ultra は CC-BY-4.0、LFM2-350M-ENJP-MT は LFM Open License v1.0 です（選んだモデルのライセンスへのリンクは「情報」画面にあります）。</p>
           </div>
           <div>
             <h3>利用規約</h3>

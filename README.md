@@ -110,9 +110,21 @@ Each of the three models also has a **Runs on** choice — **Auto / GPU / CPU** 
 
 - Sizes are the sum of the declared sizes in `models.json` (including the ~0.9 MB Silero VAD). Allow about 10 GB free for High, 5 GB for Mid/Low, and 2 GB for CPU.
 - Mid uses 2B instead of 8B because keeping Whisper and 8B Q4_K_M (5.3 GB) together in 8 GB of VRAM leaves no headroom for gaming. You can switch to 8B Q3_K_M or 31B manually in the settings window.
-- Instead of PLaMo, you can choose LFM2-350M-ENJP-MT (Liquid AI, Q8_0, ~0.38 GB) in the settings window. It translates only between English and Japanese, no tier picks it, and it does not use the glossary, topic, Japanese style or context settings. It is governed by the LFM Open License v1.0, under which commercial use by an organization with annual revenue of US$10M or more is not licensed; the About page links to the license while the model is selected.
-- Instead of Whisper, you can choose ReazonSpeech k2 v2 (Reazon Research, int8, ~0.17 GB) for Japanese speech in the settings window. It recognizes only Japanese, runs on the CPU (on sherpa-onnx), and no tier picks it. It writes no punctuation, so a caption is committed at a pause in the speech (or after 15 seconds) rather than at the end of each sentence, and the glossary reaches only the translation. It is licensed under Apache-2.0; the About page links to the license while the model is selected.
 - The benchmark is optional. If you run it and the machine cannot keep up in real time, it suggests one tier lower and can switch to it.
+
+You can also choose these models in the settings window; no tier picks them:
+
+| Model | For | Languages | Size | License |
+|---|---|---|---|---|
+| ReazonSpeech k2 v2 (Reazon Research, int8) | Speech recognition | Japanese | ~0.17 GB | Apache-2.0 |
+| Kanaria v1.0 (Parakeet Inc., int8) | Speech recognition | Japanese | ~0.29 GB | Apache-2.0 |
+| Haas-ja v1.5 (Third Intelligence, int8, an unofficial conversion) | Speech recognition | Japanese | ~0.91 GB | Apache-2.0 |
+| Parakeet Ultra (Moondream, int8) | Speech recognition | English, Spanish, French, German, Italian, Portuguese, Russian, Dutch, Polish | ~0.67 GB | CC-BY-4.0 |
+| LFM2-350M-ENJP-MT (Liquid AI, Q8_0) | Translation | Between English and Japanese | ~0.38 GB | LFM Open License v1.0 |
+| Hy-MT3 7B (Tencent, Q4_K_M) | Translation | All the app offers | ~5.1 GB | Apache-2.0 |
+
+- These speech recognition models run on the CPU (on sherpa-onnx), and the glossary reaches only the translation. ReazonSpeech writes no punctuation and Kanaria leaves some out; a caption without it is committed at a pause in the speech (or after 15 seconds) rather than at the end of each sentence. Parakeet Ultra does not say which language it heard, so "If already in that language" works only when you choose the spoken language.
+- LFM2 and Hy-MT3 do not use the glossary, topic, Japanese style or context settings. Under the LFM Open License v1.0, commercial use by an organization with annual revenue of US$10M or more is not licensed. The About page links to the license of the model you chose.
 
 ## Build
 
