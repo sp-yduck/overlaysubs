@@ -282,6 +282,21 @@ it("disables benchmark in cloud mode and measures RTF in local-ready mode", asyn
   expect(container.textContent).toContain("local speed check is unavailable")
 })
 
+it("labels the downloaded models in the list, apart from the selected one's check mark", async () => {
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() })
+  const initial = baseSnapshot()
+  initial.downloaded.push("whisper-small")
+  await renderPage(initial)
+  await click(buttonByText("Configure")) // speech recognition
+  await act(async () => {
+    container
+      .querySelector('[role="combobox"][aria-label="Speech recognition"]')!
+      .dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }))
+  })
+  const options = Array.from(document.querySelectorAll('[role="option"]')).map((o) => o.textContent?.trim())
+  expect(options).toEqual(["Whisper large-v3-turbo · 1.60 GB", "Whisper small · 0.48 GB Downloaded"])
+})
+
 it("counts every file of a sherpa-onnx model and shows that it runs on the CPU", async () => {
   const initial = baseSnapshot()
   initial.registry.models = [

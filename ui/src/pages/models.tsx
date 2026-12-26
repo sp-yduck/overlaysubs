@@ -625,16 +625,17 @@ function VadRow({ expanded, onToggleExpand }: { expanded: boolean; onToggleExpan
 }
 
 function StatusPill({ ready, label }: { ready: boolean; label: string }) {
+  // text-current on the icon: a select greys every icon that names no colour of its own.
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] leading-none font-medium",
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 align-middle text-[11.5px] leading-none font-medium",
         ready
           ? "bg-success/12 text-success dark:bg-success/18 dark:brightness-125"
           : "bg-warning/12 text-warning dark:bg-warning/18 dark:brightness-125",
       )}
     >
-      {ready ? <Check className="size-3" strokeWidth={2.75} /> : <span className="size-1.5 rounded-full bg-current" />}
+      {ready ? <Check className="size-3 text-current" strokeWidth={2.75} /> : <span className="size-1.5 rounded-full bg-current" />}
       {label}
     </span>
   )
@@ -682,7 +683,12 @@ function LocalModelPanel({
             onChange={(id) => void commit((d) => (d.selection![kind] = id))}
             options={models.map((m) => ({
               value: m.id,
-              label: `${m.label} · ${formatBytes(modelBytes(m))}${snapshot.downloaded.includes(m.id) ? " ✓" : ""}`,
+              label: (
+                <>
+                  {m.label} · {formatBytes(modelBytes(m))}{" "}
+                  {snapshot.downloaded.includes(m.id) && <StatusPill ready label={t("model_ready")} />}
+                </>
+              ),
             }))}
             className="h-9 w-full max-w-none bg-card"
           />
