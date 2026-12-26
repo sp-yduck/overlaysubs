@@ -1,0 +1,89 @@
+# Temporary experiment, removed before the pull request: does the published app start without the Visual C++ runtime?
+name: tmp vcruntime check
+on:
+  push:
+    branches: [claude/dazzling-brown-2jn9sq]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Start the published v0.12.0 with, without and with a bundled runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dlls = 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'vcomp140.dll'
+          $sys = "$env:windir\System32"
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $shots = (Resolve-Path shots).Path
+
+          curl.exe -sSfL -o setup.exe https://github.com/sp-yduck/overlaysubs/releases/download/v0.12.0/overlaysubs-windows-x64-setup.exe
+          "setup.exe SHA-256: $((Get-FileHash setup.exe).Hash.ToLower())"
+          Start-Process .\setup.exe -ArgumentList /S -Wait
+          $exe = (Get-ChildItem $env:LOCALAPPDATA -Filter overlaysubs.exe -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          if (-not $exe) { throw "the app was not installed under $env:LOCALAPPDATA" }
+          $app = Split-Path $exe
+          "installed in: $app"
+
+          "== runtime installed on this machine"
+          foreach ($d in $dlls) { if (Test-Path "$sys\$d") { "   $d $((Get-Item "$sys\$d").VersionInfo.FileVersion)" } else { "   $d is not in System32" } }
+          "== runtime that Visual Studio offers for shipping with an app"
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $redist = Get-ChildItem "$vs\VC\Redist\MSVC\14.*\x64\Microsoft.VC*.*\*.dll" | Where-Object { $_.DirectoryName -match '\.(CRT|OpenMP)$' }
+          $redist | ForEach-Object { "   $($_.FullName.Substring($vs.Length)) $($_.Length) bytes, $($_.VersionInfo.FileVersion)" }
+
+          Add-Type -Namespace W -Name Api -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetErrorMode(uint mode);'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Save-Screen($name) {
+            try {
+              $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $bmp = [System.Drawing.Bitmap]::new($b.Width, $b.Height)
+              [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+              $bmp.Save("$shots\$name.png")
+            } catch { "   (no screenshot: $_)" }
+          }
+          # Windows also looks for DLLs on PATH, and this machine's PATH has programs with their own copies of the runtime.
+          $env:PATH = "$sys;$env:windir"
+          function Start-App($label, $shot, $errorMode) {
+            [W.Api]::SetErrorMode($errorMode) | Out-Null   # 1: end with an exit code, 0: show the message a user sees
+            $i = [System.Diagnostics.ProcessStartInfo]::new($exe)
+            $i.UseShellExecute = $false
+            $i.WorkingDirectory = $app
+            $p = [System.Diagnostics.Process]::Start($i)
+            if ($p.WaitForExit(15000)) { "RESULT $label -> ended, exit code 0x{0:X8}" -f $p.ExitCode; return }
+            Save-Screen $shot
+            $p.Refresh()
+            $from = try { ($p.Modules | Where-Object { $_.ModuleName -match '^(msvcp|vcruntime|vcomp)140' } | ForEach-Object { $_.FileName }) -join '; ' } catch { "unknown ($_)" }
+            "RESULT $label -> still there after 15 s, window '$($p.MainWindowTitle)', runtime loaded from: $from"
+            Stop-Process -Id $p.Id -Force
+            Start-Sleep 2
+          }
+
+          "== starts"
+          Start-App "1 runtime installed" "1-installed" 1
+          $hidden = @()
+          try {
+            foreach ($d in $dlls) {
+              if (!(Test-Path "$sys\$d")) { continue }
+              takeown /f "$sys\$d" | Out-Null
+              icacls "$sys\$d" /grant "Administrators:F" | Out-Null
+              Rename-Item "$sys\$d" "$d.off"
+              $hidden += $d
+            }
+            "hidden from System32: $($hidden -join ', ')"
+            Start-App "2 no runtime" "2-none" 1
+            Start-App "2 no runtime, as a user sees it" "2-none-dialog" 0
+            foreach ($d in $dlls) { Copy-Item ($redist | Where-Object Name -eq $d | Select-Object -First 1).FullName $app }
+            Start-App "3 no runtime, the four DLLs next to the app" "3-bundled" 1
+          } finally {
+            foreach ($d in $hidden) { Rename-Item "$sys\$d.off" $d }
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tmp-vcruntime-shots
+          path: shots/
+          if-no-files-found: warn
+          retention-days: 1
