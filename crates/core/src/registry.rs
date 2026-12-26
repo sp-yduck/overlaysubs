@@ -57,7 +57,7 @@ pub struct ModelDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     engine: Option<Engine>,
     /// The languages the model handles, as base codes ("en", "ja"); empty for every language the app offers.
-    /// The settings window offers only these as translation targets.
+    /// The settings window offers only these.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub langs: Vec<String>,
     /// A license the terms of use do not name, shown on the About screen while the model is selected.

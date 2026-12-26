@@ -110,7 +110,8 @@
       "file": "plamo-3-translate-31b-Q4_K_M.gguf",
       "size": 19526590304,
       "sha256": "ae935e91092f67df6254388c510cb89870353055912e452bb9e4923fd4f41071",
-      "default_for": []
+      "default_for": [],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
     },
     {
       "id": "plamo-3-translate-8b-q4_k_m",
@@ -122,7 +123,8 @@
       "sha256": "47a04e86a67bcc352fa186f01159060aae594b73993e1d49dbfc0ef0081d01ad",
       "default_for": [
         "high"
-      ]
+      ],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
     },
     {
       "id": "plamo-3-translate-8b-q3_k_m",
@@ -132,7 +134,8 @@
       "file": "plamo-3-translate-8b-Q3_K_M.gguf",
       "size": 4310214368,
       "sha256": "b52b510f7bf1d49bff10cc9024518bfd88b78f0bb38d63956f5e7784f573d97b",
-      "default_for": []
+      "default_for": [],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
     },
     {
       "id": "plamo-3-translate-2b-q4_k_m",
@@ -145,7 +148,8 @@
       "default_for": [
         "mid",
         "low"
-      ]
+      ],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
     },
     {
       "id": "plamo-3-translate-0.8b-q4_k_m",
@@ -157,7 +161,8 @@
       "sha256": "923b2f28a9856de1b8b3b610a7e59ded0b14d007466fd5dd526e6a9ecaadafdd",
       "default_for": [
         "cpu"
-      ]
+      ],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
     },
     {
       "id": "lfm2-350m-enjp-mt-q8_0",

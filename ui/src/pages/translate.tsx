@@ -11,7 +11,7 @@ import { SOURCE_LANGS, TARGET_ONLY_LANGS, translationLang } from "@/lib/i18n"
 import { clock, fill, parseGlossary } from "@/lib/format"
 import { SPEAKER_COLORS } from "@/lib/overlay"
 import { cn } from "@/lib/utils"
-import type { Entry, SourceKind } from "@/lib/types"
+import type { Entry, ModelDef, SourceKind } from "@/lib/types"
 
 const SOURCE_OPTIONS: { value: SourceKind; labelKey: string; icon: React.ElementType }[] = [
   { value: "system", labelKey: "system", icon: MonitorSpeaker },
@@ -32,25 +32,27 @@ export function TranslatePage() {
   const { ready } = setupState(snapshot)
   const macSystem = s.source.kind === "system" && snapshot.platform === "macos"
 
-  const langOptions = React.useMemo(
-    () => Object.entries(SOURCE_LANGS).map(([value, label]) => ({ value, label })),
-    [],
-  )
-  // A translation model that handles only some languages (`langs` in models.json) is offered only those as
-  // targets. A setting outside them stays listed, and the note below the languages says why it will not work.
-  // Neither note nor limit applies to a stage that runs in the cloud.
-  const translator = s.selection && s.translator_backend !== "cloud" ? modelById(snapshot, s.selection.translator) : undefined
-  const langs = translator?.langs ?? []
-  const handles = (code: string) => !langs.length || langs.includes(code.split("-")[0])
-  const targetOptions = Object.entries(TARGET_ONLY_LANGS)
-    .filter(([value]) => handles(value) || value === s.session.target_lang || value === s.session.alt_target_lang)
-    .map(([value, label]) => ({ value, label }))
-  const outsideLangs = [s.session.source_lang, s.session.target_lang, s.session.alt_target_lang].some((l) => l && !handles(l))
-  // A speech recognition model that knows only some languages: noted until the spoken language is set to one.
+  // The lists offer what the chosen models handle (`langs` in models.json): the spoken language must suit both, a
+  // target the translation model. A stage that runs in the cloud sets no limit. A setting outside the limits stays
+  // listed, and a note below the languages names the model that does not handle it.
   const asr = s.selection && s.asr_backend !== "cloud" ? modelById(snapshot, s.selection.asr) : undefined
-  const asrLangs = asr?.langs ?? []
-  const asrOutside = asrLangs.length > 0 && !asrLangs.includes((s.session.source_lang ?? "").split("-")[0])
-  const langNames = (codes: string[]) => codes.map((l) => SOURCE_LANGS[l] ?? l).join(" / ")
+  const translator = s.selection && s.translator_backend !== "cloud" ? modelById(snapshot, s.selection.translator) : undefined
+  const handles = (m: ModelDef | undefined, code: string) => !m?.langs?.length || m.langs.includes(code.split("-")[0])
+  const offer = (all: Record<string, string>, models: (ModelDef | undefined)[], current: string | null) =>
+    Object.entries(all)
+      .filter(([value]) => value === current || models.every((m) => handles(m, value)))
+      .map(([value, label]) => ({ value, label }))
+  // A speech recognition model that knows one language takes all speech for it, so there is nothing to detect.
+  const asrOnly = asr?.langs?.length === 1 ? asr.langs[0] : null
+  const spoken = s.session.source_lang ?? asrOnly
+  const spokenOptions = offer(SOURCE_LANGS, [asr, translator], spoken)
+  const unhandled = (m: ModelDef | undefined, codes: (string | null)[]) =>
+    Object.entries({ ...SOURCE_LANGS, ...TARGET_ONLY_LANGS })
+      .filter(([code]) => codes.includes(code) && !handles(m, code))
+      .map(([, name]) => name)
+      .join(" / ")
+  const asrMisses = unhandled(asr, [spoken])
+  const translatorMisses = unhandled(translator, [spoken, s.session.target_lang, s.session.alt_target_lang])
 
   const deviceOptions = React.useMemo(() => {
     if (s.source.kind === "app") {
@@ -169,9 +171,9 @@ export function TranslatePage() {
               <span className="text-[12.5px] text-muted-foreground">{t("src_lang")}</span>
               <InlineSelect
                 ariaLabel={t("src_lang")}
-                value={s.session.source_lang ?? AUTO}
+                value={spoken ?? AUTO}
                 onChange={(v) => void commit((d) => (d.session.source_lang = v === AUTO ? null : v))}
-                options={[{ value: AUTO, label: t("auto") }, ...langOptions]}
+                options={asrOnly ? spokenOptions : [{ value: AUTO, label: t("auto") }, ...spokenOptions]}
                 className="w-full min-w-0"
               />
             </div>
@@ -199,7 +201,7 @@ export function TranslatePage() {
               ariaLabel={t("tgt_lang")}
               value={s.session.target_lang}
               onChange={(v) => void commit((d) => (d.session.target_lang = v))}
-              options={targetOptions}
+              options={offer(TARGET_ONLY_LANGS, [translator], s.session.target_lang)}
               className="mt-2.5 h-10 w-full max-w-none justify-between px-3 text-[15px] font-semibold"
             />
             <div className="mt-4">
@@ -208,7 +210,7 @@ export function TranslatePage() {
                 ariaLabel={t("alt_lang")}
                 value={s.session.alt_target_lang}
                 onChange={(v) => void commit((d) => (d.session.alt_target_lang = v))}
-                options={targetOptions}
+                options={offer(TARGET_ONLY_LANGS, [translator], s.session.alt_target_lang)}
                 className="mt-1 w-full max-w-none"
               />
             </div>
@@ -220,14 +222,14 @@ export function TranslatePage() {
             {t("input_restart_note")}
           </p>
         )}
-        {asr && asrOutside && (
+        {asr && asrMisses && (
           <p className="border-t border-border/60 px-5 py-2.5 text-[12px] text-warning">
-            {fill(t("asr_langs_note"), { model: asr.label, langs: langNames(asrLangs) })}
+            {fill(t("asr_langs_note"), { model: asr.label, langs: asrMisses })}
           </p>
         )}
-        {translator && outsideLangs && (
+        {translator && translatorMisses && (
           <p className="border-t border-border/60 px-5 py-2.5 text-[12px] text-warning">
-            {fill(t("model_langs_note"), { model: translator.label, langs: langNames(langs) })}
+            {fill(t("model_langs_note"), { model: translator.label, langs: translatorMisses })}
           </p>
         )}
       </div>
