@@ -42,15 +42,19 @@ pub fn unspaced(lang: &str) -> bool {
     matches!(lang, "ja" | "zh" | "yue" | "th" | "lo" | "km" | "my")
 }
 
+/// Kana or a CJK ideograph, which Japanese and Chinese write without spaces.
+fn unspaced_char(c: char) -> bool {
+    matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}')
+}
+
 /// Byte offsets where words end: before a space or the end and, as Japanese and Chinese have no spaces,
 /// before every kana or CJK ideograph.
 /// shortcut: kana and CJK ideographs only; add ranges if Thai, Lao, Khmer or Burmese captions repeat words.
 fn word_ends(text: &str) -> impl Iterator<Item = usize> + '_ {
-    let unspaced = |c: char| matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}');
     text.char_indices().filter_map(move |(i, c)| {
         let e = i + c.len_utf8();
         let next = text[e..].chars().next();
-        (!c.is_whitespace() && next.is_none_or(|n| n.is_whitespace() || unspaced(n))).then_some(e)
+        (!c.is_whitespace() && next.is_none_or(|n| n.is_whitespace() || unspaced_char(n))).then_some(e)
     })
 }
 
@@ -61,7 +65,12 @@ fn strip_overlap(overlap: &str, text: &str) -> usize {
     let n = word_ends(overlap).count() + 4;
     match std::iter::once(0).chain(word_ends(text)).take(n + 1).map(|e| (crate::metrics::cer(overlap, &text[..e]), e)).min_by(|a, b| a.0.total_cmp(&b.0)) {
         Some((d, e)) if d <= 0.4 => e,
-        _ => 0,
+        // The cut goes through a word, and some models then only write the end of the sentence, up to its
+        // punctuation: "affectionate reception." heard again as "reception. France was".
+        _ => word_ends(text)
+            .take(n)
+            .find(|&e| has_words(&text[..e]) && !text[..e].ends_with(char::is_alphanumeric) && word_ends(overlap).any(|s| crate::metrics::cer(&overlap[s..], &text[..e]) == 0.0))
+            .unwrap_or(0),
     }
 }
 
@@ -191,11 +200,19 @@ pub fn ends_sentence(text: &str) -> bool {
 /// The caption becomes Whisper's prompt for the next utterance, and Whisper copies the prompt's style:
 /// a prompt without punctuation makes it stop punctuating (measured on Korean speech).
 pub fn punctuate(text: &str, lang: &str) -> String {
+    // A comma before a pause would leave "、。".
+    let text = text.trim_end_matches([',', '、', '，']);
     match (ends_sentence(text), lang) {
         (true, _) => text.to_string(),
         (false, "ja" | "zh") => format!("{text}。"),
         _ => format!("{text}."),
     }
+}
+
+/// Whether `c` is a half-width "?" or "!" that ends a sentence with no space after it, as Haas-ja writes them:
+/// only right between Japanese or Chinese characters, so not in "Yahoo!ニュース".
+fn ends_unspaced(prev: Option<char>, c: char, next: Option<char>) -> bool {
+    matches!(c, '?' | '!') && prev.is_some_and(unspaced_char) && next.is_some_and(unspaced_char)
 }
 
 /// Splits after sentence-ending punctuation (followed by a space, or full-width), so a long utterance is
@@ -209,6 +226,7 @@ pub fn split_sentences(text: &str) -> Vec<String> {
         let next = chars.get(i + 1).copied();
         let boundary = match c {
             '。' | '？' | '！' => !next.is_some_and(|n| closers.contains(&n) || matches!(n, '。' | '？' | '！')),
+            _ if ends_unspaced(i.checked_sub(1).map(|p| chars[p]), c, next) => true,
             '.' | '?' | '!' | '…' => next.is_some_and(char::is_whitespace),
             // A quote is part of the sentence when the text goes on right after it (「いいね！」と言った).
             c if closers.contains(&c) => cur.trim_end_matches(closers).ends_with(['.', '?', '!', '。', '？', '！', '…']) && next.is_some_and(char::is_whitespace),
@@ -238,7 +256,7 @@ fn sentence_bounds(text: &str) -> Vec<usize> {
     let closers = ['"', '\'', '」', '』', ')', '）', '”', '’'];
     let mut out = vec![];
     for (i, &(_, c)) in chars.iter().enumerate() {
-        let full = matches!(c, '。' | '？' | '！');
+        let full = matches!(c, '。' | '？' | '！') || ends_unspaced(i.checked_sub(1).map(|p| chars[p].1), c, chars.get(i + 1).map(|n| n.1));
         if !full && !matches!(c, '.' | '?' | '!' | '…') {
             continue;
         }
@@ -791,7 +809,13 @@ mod tests {
     fn overlap_matching_is_fuzzy_but_not_blind() {
         assert_eq!(strip_overlap("friend.", "Fred, how are you"), 5, "close enough");
         assert_eq!(strip_overlap("my friend.", "How are you"), 0, "not heard again");
+        assert_eq!(strip_overlap("affectionate reception.", "reception. France was"), 10, "only its end was");
+        assert_eq!(strip_overlap("テスト文です。", "です、この機械が"), 9);
+        assert_eq!(strip_overlap("for everyone.", "One, we should go"), 0, "another word");
+        assert_eq!(strip_overlap("終了しました。", "したがって、上院議員は"), 0, "another word");
+        assert_eq!(strip_overlap("そうです。", "「ありがとう」と言った"), 0, "a quote opens, nothing is repeated");
         assert_eq!(sentence_bounds("Hi. U.S. then 3.5? Yes!"), vec![3, 8, 18, 23]);
+        assert_eq!(sentence_bounds("そうですか?はい"), vec![16]);
     }
 
     #[test]
@@ -813,7 +837,9 @@ mod tests {
 
     #[test]
     fn sentence_splitting() {
-        let cases: [(&str, &[&str]); 7] = [
+        let cases: [(&str, &[&str]); 9] = [
+            ("ちゃんと聞き取れてますか?ちゃんと聞こえてるの?", &["ちゃんと聞き取れてますか?", "ちゃんと聞こえてるの?"]),
+            ("さっき見つけたYahoo!ニュースの記事です。", &["さっき見つけたYahoo!ニュースの記事です。"]),
             ("오늘 날씨가 정말 좋아서 산책하고 싶어. 그럼 같이 공원에 가 볼까?", &["오늘 날씨가 정말 좋아서 산책하고 싶어.", "그럼 같이 공원에 가 볼까?"]),
             ("今日はいい天気ですね。明日は雨が降るそうですよ。", &["今日はいい天気ですね。", "明日は雨が降るそうですよ。"]),
             ("彼は「本当にいいね！」と言ってくれました。", &["彼は「本当にいいね！」と言ってくれました。"]),
@@ -883,7 +909,7 @@ mod tests {
         for t in ["So when", "그래서", "1,000"] {
             assert!(!ends_sentence(t), "{t}");
         }
-        for (t, lang, want) in [("그래서", "ko", "그래서."), ("Hi!", "en", "Hi!"), ("そうです", "ja", "そうです。"), ("本当？", "ja", "本当？")] {
+        for (t, lang, want) in [("그래서", "ko", "그래서."), ("Hi!", "en", "Hi!"), ("そうです", "ja", "そうです。"), ("本当？", "ja", "本当？"), ("それで、", "ja", "それで。"), ("Well,", "en", "Well.")] {
             assert_eq!(punctuate(t, lang), want);
         }
         for (t, words) in [("…", false), ("...", false), ("", false), (" 。", false), ("でも…", true), ("그래서", true), ("1", true)] {
