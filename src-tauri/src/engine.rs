@@ -205,12 +205,16 @@ impl Sherpa {
 impl Asr for Sherpa {
     /// `prompt` is not used: these models take no prompt, so the glossary works on the translation only.
     fn transcribe(&mut self, pcm: &[f32], lang: Option<&str>, _prompt: &str) -> Result<Transcript, String> {
+        // The transducers name no language: the model's only one, else the one the user fixed, else unknown ("").
+        let lang = self.lang.clone().or(lang.map(str::to_string)).unwrap_or_default();
+        // Too short for a word, and for the encoders (some need 85 ms): sherpa-onnx throws, which aborts the app.
+        if pcm.len() < overlaysubs_core::endpoint::RATE / 10 {
+            return Ok(Transcript { text: String::new(), lang, word_ends: vec![] });
+        }
         let stream = self.rec.create_stream();
         stream.accept_waveform(overlaysubs_core::endpoint::RATE as i32, pcm);
         self.rec.decode(&stream);
         let r = stream.get_result().ok_or("sherpa-onnx gave no result")?;
-        // The transducers name no language: the model's only one, else the one the user fixed, else unknown ("").
-        let lang = self.lang.clone().or(lang.map(str::to_string)).unwrap_or_default();
         Ok(Transcript::from_tokens(&r.text, &r.tokens, r.timestamps.as_deref().unwrap_or_default(), lang, pcm.len()))
     }
 }
@@ -619,6 +623,8 @@ mod tests {
         let threads = std::thread::available_parallelism().unwrap().get();
         let mut asr = load_asr(reg.get(ids[0]).unwrap(), &dir, &p(2), false, threads).unwrap();
         let mut mt = load_translator(reg.get(ids[1]).unwrap(), &dir, 0, threads).unwrap();
+        // A cut can leave a single sample, which must not bring the app down.
+        asr.transcribe(&[0.0], None, "").unwrap();
 
         let pcm = wav(std::env::var("OVERLAYSUBS_WAV").unwrap());
         let mut ep = Endpointer::new(EndpointConfig::default());
