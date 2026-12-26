@@ -481,7 +481,7 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `foreign-types` | 0.5.0 | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
 | `foreign-types-macros` | 0.2.4 | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
 | `foreign-types-shared` | 0.3.1 | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
-| `form_urlencoded` | 1.2.2 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
+| `form_urlencoded` | 1.2.3 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
 | `fs_extra` | 1.3.0 | MIT | https://github.com/webdesus/fs_extra |
 | `futures-channel` | 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
 | `futures-core` | 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
@@ -788,7 +788,7 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `unicode-segmentation` | 1.13.3 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-segmentation |
 | `untrusted` | 0.9.0 | ISC | https://github.com/briansmith/untrusted |
 | `ureq` | 2.12.1 | MIT OR Apache-2.0 | https://github.com/algesten/ureq |
-| `url` | 2.5.8 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
+| `url` | 2.5.9 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
 | `urlpattern` | 0.6.0 | MIT | https://github.com/denoland/rust-urlpattern |
 | `utf8_iter` | 1.1.0 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf8_iter |
 | `utf_types` | 1.0.0 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf_types |
@@ -1022,7 +1022,7 @@ Applies to the following crates (name version):
   foreign-types 0.5.0
   foreign-types-macros 0.2.4
   foreign-types-shared 0.3.1
-  form_urlencoded 1.2.2
+  form_urlencoded 1.2.3
   fs_extra 1.3.0
   futures-channel 0.3.34
   futures-core 0.3.34
@@ -1301,7 +1301,7 @@ Applies to the following crates (name version):
   unicode-ident 1.0.27
   unicode-segmentation 1.13.3
   ureq 2.12.1
-  url 2.5.8
+  url 2.5.9
   urlpattern 0.6.0
   utf8_iter 1.1.0
   utf_types 1.0.0
@@ -1516,7 +1516,7 @@ Applies to the following crates (name version):
   foreign-types 0.5.0
   foreign-types-macros 0.2.4
   foreign-types-shared 0.3.1
-  form_urlencoded 1.2.2
+  form_urlencoded 1.2.3
   futures-channel 0.3.34
   futures-core 0.3.34
   futures-executor 0.3.34
@@ -1733,7 +1733,7 @@ Applies to the following crates (name version):
   unicode-ident 1.0.27
   unicode-segmentation 1.13.3
   ureq 2.12.1
-  url 2.5.8
+  url 2.5.9
   utf8_iter 1.1.0
   utf_types 1.0.0
   uuid 1.29.0
@@ -3825,51 +3825,51 @@ overlay uses no third-party code.
 
 | Package | Version | License |
 |---|---|---|
-| `@floating-ui/core` | 1.8.0 | MIT |
-| `@floating-ui/dom` | 1.8.0 | MIT |
-| `@floating-ui/react-dom` | 2.1.9 | MIT |
-| `@floating-ui/utils` | 0.2.12 | MIT |
-| `@radix-ui/react-alert-dialog` | 1.2.4 | MIT |
-| `@radix-ui/react-arrow` | 1.1.20 | MIT |
-| `@radix-ui/react-checkbox` | 1.4.4 | MIT |
-| `@radix-ui/react-collapsible` | 1.2.4 | MIT |
-| `@radix-ui/react-collection` | 1.2.3 | MIT |
+| `@floating-ui/core` | 1.8.1 | MIT |
+| `@floating-ui/dom` | 1.8.1 | MIT |
+| `@floating-ui/react-dom` | 2.1.10 | MIT |
+| `@floating-ui/utils` | 0.2.13 | MIT |
+| `@radix-ui/react-alert-dialog` | 1.2.6 | MIT |
+| `@radix-ui/react-arrow` | 1.1.21 | MIT |
+| `@radix-ui/react-checkbox` | 1.4.6 | MIT |
+| `@radix-ui/react-collapsible` | 1.2.6 | MIT |
+| `@radix-ui/react-collection` | 1.2.4 | MIT |
 | `@radix-ui/react-compose-refs` | 1.1.7 | MIT |
 | `@radix-ui/react-context` | 1.3.2 | MIT |
-| `@radix-ui/react-dialog` | 1.3.4 | MIT |
+| `@radix-ui/react-dialog` | 1.3.6 | MIT |
 | `@radix-ui/react-direction` | 1.2.2 | MIT |
-| `@radix-ui/react-dismissable-layer` | 1.2.4 | MIT |
-| `@radix-ui/react-dropdown-menu` | 2.2.4 | MIT |
+| `@radix-ui/react-dismissable-layer` | 1.2.5 | MIT |
+| `@radix-ui/react-dropdown-menu` | 2.3.1 | MIT |
 | `@radix-ui/react-focus-guards` | 1.2.2 | MIT |
-| `@radix-ui/react-focus-scope` | 1.3.4 | MIT |
-| `@radix-ui/react-id` | 1.1.6 | MIT |
-| `@radix-ui/react-label` | 2.1.20 | MIT |
-| `@radix-ui/react-menu` | 2.2.4 | MIT |
-| `@radix-ui/react-popper` | 1.4.3 | MIT |
-| `@radix-ui/react-portal` | 1.2.3 | MIT |
-| `@radix-ui/react-presence` | 1.1.13 | MIT |
-| `@radix-ui/react-primitive` | 2.2.3 | MIT |
-| `@radix-ui/react-progress` | 1.2.4 | MIT |
-| `@radix-ui/react-roving-focus` | 1.2.4 | MIT |
-| `@radix-ui/react-select` | 2.4.4 | MIT |
-| `@radix-ui/react-slider` | 1.6.4 | MIT |
-| `@radix-ui/react-slot` | 1.5.3 | MIT |
-| `@radix-ui/react-switch` | 1.4.4 | MIT |
-| `@radix-ui/react-tooltip` | 1.4.4 | MIT |
+| `@radix-ui/react-focus-scope` | 1.3.5 | MIT |
+| `@radix-ui/react-id` | 1.1.7 | MIT |
+| `@radix-ui/react-label` | 2.1.21 | MIT |
+| `@radix-ui/react-menu` | 2.3.1 | MIT |
+| `@radix-ui/react-popper` | 1.5.1 | MIT |
+| `@radix-ui/react-portal` | 1.3.1 | MIT |
+| `@radix-ui/react-presence` | 1.1.15 | MIT |
+| `@radix-ui/react-primitive` | 2.2.4 | MIT |
+| `@radix-ui/react-progress` | 1.2.5 | MIT |
+| `@radix-ui/react-roving-focus` | 1.2.6 | MIT |
+| `@radix-ui/react-select` | 2.5.1 | MIT |
+| `@radix-ui/react-slider` | 1.7.1 | MIT |
+| `@radix-ui/react-slot` | 1.5.4 | MIT |
+| `@radix-ui/react-switch` | 1.4.6 | MIT |
+| `@radix-ui/react-tooltip` | 1.5.1 | MIT |
 | `@radix-ui/react-use-callback-ref` | 1.1.7 | MIT |
-| `@radix-ui/react-use-controllable-state` | 1.3.3 | MIT |
+| `@radix-ui/react-use-controllable-state` | 1.3.4 | MIT |
 | `@radix-ui/react-use-effect-event` | 0.0.7 | MIT |
 | `@radix-ui/react-use-is-hydrated` | 0.1.5 | MIT |
 | `@radix-ui/react-use-layout-effect` | 1.1.6 | MIT |
-| `@radix-ui/react-use-size` | 1.1.7 | MIT |
-| `@radix-ui/react-visually-hidden` | 1.2.16 | MIT |
-| `@radix-ui/utils` | 0.0.5 | MIT |
+| `@radix-ui/react-use-size` | 1.1.8 | MIT |
+| `@radix-ui/react-visually-hidden` | 1.2.17 | MIT |
+| `@radix-ui/utils` | 0.0.6 | MIT |
 | `@tauri-apps/api` | 2.13.0 | Apache-2.0 OR MIT |
 | `@tauri-apps/plugin-dialog` | 2.9.0 | MIT OR Apache-2.0 |
 | `class-variance-authority` | 0.7.1 | Apache-2.0 |
 | `clsx` | 2.1.1 | MIT |
 | `get-nonce` | 1.0.1 | MIT |
-| `lucide-react` | 1.92.0 | ISC |
+| `lucide-react` | 1.96.0 | ISC |
 | `react` | 19.3.1 | MIT |
 | `react-dom` | 19.3.1 | MIT |
 | `react-remove-scroll` | 2.7.2 | MIT |
@@ -3894,41 +3894,41 @@ one copy.
 Applies to the following packages (name version):
 
 ```text
-@radix-ui/react-alert-dialog 1.2.4
-@radix-ui/react-arrow 1.1.20
-@radix-ui/react-checkbox 1.4.4
-@radix-ui/react-collapsible 1.2.4
-@radix-ui/react-collection 1.2.3
+@radix-ui/react-alert-dialog 1.2.6
+@radix-ui/react-arrow 1.1.21
+@radix-ui/react-checkbox 1.4.6
+@radix-ui/react-collapsible 1.2.6
+@radix-ui/react-collection 1.2.4
 @radix-ui/react-compose-refs 1.1.7
 @radix-ui/react-context 1.3.2
-@radix-ui/react-dialog 1.3.4
+@radix-ui/react-dialog 1.3.6
 @radix-ui/react-direction 1.2.2
-@radix-ui/react-dismissable-layer 1.2.4
-@radix-ui/react-dropdown-menu 2.2.4
+@radix-ui/react-dismissable-layer 1.2.5
+@radix-ui/react-dropdown-menu 2.3.1
 @radix-ui/react-focus-guards 1.2.2
-@radix-ui/react-focus-scope 1.3.4
-@radix-ui/react-id 1.1.6
-@radix-ui/react-label 2.1.20
-@radix-ui/react-menu 2.2.4
-@radix-ui/react-popper 1.4.3
-@radix-ui/react-portal 1.2.3
-@radix-ui/react-presence 1.1.13
-@radix-ui/react-primitive 2.2.3
-@radix-ui/react-progress 1.2.4
-@radix-ui/react-roving-focus 1.2.4
-@radix-ui/react-select 2.4.4
-@radix-ui/react-slider 1.6.4
-@radix-ui/react-slot 1.5.3
-@radix-ui/react-switch 1.4.4
-@radix-ui/react-tooltip 1.4.4
+@radix-ui/react-focus-scope 1.3.5
+@radix-ui/react-id 1.1.7
+@radix-ui/react-label 2.1.21
+@radix-ui/react-menu 2.3.1
+@radix-ui/react-popper 1.5.1
+@radix-ui/react-portal 1.3.1
+@radix-ui/react-presence 1.1.15
+@radix-ui/react-primitive 2.2.4
+@radix-ui/react-progress 1.2.5
+@radix-ui/react-roving-focus 1.2.6
+@radix-ui/react-select 2.5.1
+@radix-ui/react-slider 1.7.1
+@radix-ui/react-slot 1.5.4
+@radix-ui/react-switch 1.4.6
+@radix-ui/react-tooltip 1.5.1
 @radix-ui/react-use-callback-ref 1.1.7
-@radix-ui/react-use-controllable-state 1.3.3
+@radix-ui/react-use-controllable-state 1.3.4
 @radix-ui/react-use-effect-event 0.0.7
 @radix-ui/react-use-is-hydrated 0.1.5
 @radix-ui/react-use-layout-effect 1.1.6
-@radix-ui/react-use-size 1.1.7
-@radix-ui/react-visually-hidden 1.2.16
-@radix-ui/utils 0.0.5
+@radix-ui/react-use-size 1.1.8
+@radix-ui/react-visually-hidden 1.2.17
+@radix-ui/utils 0.0.6
 ```
 
 ```text
@@ -3960,10 +3960,10 @@ SOFTWARE.
 Applies to the following packages (name version):
 
 ```text
-@floating-ui/core 1.8.0
-@floating-ui/dom 1.8.0
-@floating-ui/react-dom 2.1.9
-@floating-ui/utils 0.2.12
+@floating-ui/core 1.8.1
+@floating-ui/dom 1.8.1
+@floating-ui/react-dom 2.1.10
+@floating-ui/utils 0.2.13
 ```
 
 ```text
@@ -4534,7 +4534,7 @@ SOFTWARE.
 Applies to the following packages (name version):
 
 ```text
-lucide-react 1.92.0
+lucide-react 1.96.0
 ```
 
 ```text
