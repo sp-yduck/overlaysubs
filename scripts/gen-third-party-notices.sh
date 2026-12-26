@@ -499,7 +499,10 @@ apply to the distributed builds.
   [§1](#1-bundled-native-libraries). The Windows installers additionally ship
   Khronos' **Vulkan loader** (`vulkan-1.dll`, Apache-2.0) next to
   `overlaysubs.exe`; it is covered by the Apache-2.0 text reproduced in
-  [§4](#4-license-texts). For speaker colors, every installer also ships the
+  [§4](#4-license-texts). They also ship the **Microsoft Visual C++ runtime**,
+  which is **not** open source; see
+  [§1.8](#18-microsoft-visual-c-runtime--microsoft-license-terms-windows).
+  For speaker colors, every installer also ships the
   **sherpa-onnx** C API (Apache-2.0) and **ONNX Runtime** (MIT) shared
   libraries, and the two speaker models: 3D-Speaker CAM++ (Apache-2.0) and
   pyannote segmentation-3.0 (MIT); see [§1.4](#14-sherpa-onnx--apache-20) to
@@ -648,6 +651,19 @@ SECTION1
   printf 'License text:\n\n```text\n'
   sed -n '/^MIT License/,$p' "$root/src-tauri/speaker-models/LICENSE-pyannote-segmentation.txt"
   printf '```\n\n'
+
+  printf '### 1.8 Microsoft Visual C++ runtime — Microsoft license terms (Windows)\n\n'
+  printf 'Version: the runtime of the MSVC toolset that release CI builds with\n\n'
+  printf 'Bundled files: `msvcp140*.dll`, `vcruntime140*.dll`, `concrt140.dll`,\n'
+  printf '`vccorlib140.dll` and `vcomp140.dll` (the toolset'"'"'s `Microsoft.VC*.CRT` and\n'
+  printf '`Microsoft.VC*.OpenMP` folders), unmodified, next to `overlaysubs.exe` in the\n'
+  printf 'Windows .exe / .msi installers. whisper.cpp and llama.cpp / ggml need the\n'
+  printf 'runtime to start, and Windows does not include it.\n\n'
+  printf 'Copyright: Microsoft Corporation\n\n'
+  printf 'These files are not open source. Microsoft allows distributing them with an\n'
+  printf 'application (<https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution>)\n'
+  printf 'under the Visual Studio license terms:\n'
+  printf '<https://visualstudio.microsoft.com/license-terms/>\n\n'
 
   # --- §2 runtime model assets ---------------------------------------------
   cat <<'SECTION2'

@@ -335,6 +335,14 @@ jobs:
             Copy-Item "C:\t\release\$dll" src-tauri/libs/
             if (!(Test-Path "src-tauri/libs/$dll")) { throw "$dll was not staged" }
           }
+          # The Visual C++ runtime is not part of Windows: most PCs have it only because another program installed it.
+          # Without it overlaysubs.exe and llama.cpp's DLLs cannot load, and the app ends before showing a window
+          # (0xc0000135, "MSVCP140.dll was not found"). Ship this toolset's copies next to the app, which needs no
+          # administrator rights. All of them, so that a dependency using one more cannot bring the problem back.
+          Copy-Item "$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\*.dll", "$env:VCToolsRedistDir\x64\Microsoft.VC*.OpenMP\*.dll" src-tauri/libs/
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'vcomp140.dll') {
+            if (!(Test-Path "src-tauri/libs/$dll")) { throw "$dll was not staged" }
+          }
           # whisper-rs-sys statically links whisper.cpp's Vulkan backend, which links `vulkan-1` on
           # MSVC, so overlaysubs.exe has a LOAD-TIME import of vulkan-1.dll; llama.cpp's ggml
           # DLLs chain to it as well. On a PC without a Vulkan runtime (no GPU driver, basic
