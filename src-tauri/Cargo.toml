@@ -67,4 +67,6 @@ keyring = { version = "3.6.3", default-features = false, features = ["windows-na
 vulkan = ["whisper-rs/vulkan", "llama-cpp-2/vulkan"]
 cuda = ["whisper-rs/cuda", "llama-cpp-2/cuda"]
 metal = ["whisper-rs/metal", "llama-cpp-2/metal"]
-diarize = ["dep:sherpa-onnx", "dep:ort"]
+# Speech recognition models that run on sherpa-onnx (`"engine": {"type": "sherpa"}` in models.json).
+sherpa = ["dep:sherpa-onnx"]
+diarize = ["sherpa", "dep:ort"]

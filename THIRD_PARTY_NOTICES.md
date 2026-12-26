@@ -165,14 +165,15 @@ project is Apache-2.0 and that a few files use more-permissive licenses.
 
 ### 1.4 sherpa-onnx — Apache-2.0
 
-Version: sherpa-onnx 2.0.3 (prebuilt shared libraries downloaded by the
-sherpa-onnx-sys 2.0.3 crate)
+Version: sherpa-onnx 2.0.4 (prebuilt shared libraries downloaded by the
+sherpa-onnx-sys 2.0.4 crate)
 
 Upstream: <https://github.com/k2-fsa/sherpa-onnx>
 
 Bundled files: `sherpa-onnx-c-api.dll` and `sherpa-onnx-cxx-api.dll`
 (Windows), `libsherpa-onnx-c-api.dylib` (macOS). Used for speaker colors
-(speaker embeddings).
+(speaker embeddings) and to run the speech recognition models ReazonSpeech,
+Kanaria, Haas-ja and Parakeet Ultra.
 
 Copyright: Xiaomi Corporation and the sherpa-onnx contributors
 
@@ -180,7 +181,7 @@ License text: Apache License 2.0, reproduced in [§4](#4-license-texts).
 
 ### 1.5 ONNX Runtime — MIT
 
-Version: the ONNX Runtime build shipped with sherpa-onnx 2.0.3
+Version: the ONNX Runtime build shipped with sherpa-onnx 2.0.4
 
 Upstream: <https://onnxruntime.ai>
 
@@ -276,7 +277,11 @@ SHA-256 values declared in [`models.json`](https://github.com/sp-yduck/overlaysu
 that covers the Whisper and Silero VAD assets is reproduced in [§4
 ("MIT")](#4-license-texts); the PLaMo assets are governed by the PLaMo
 Community License (revised November 9, 2026) linked in the header of this
-document. The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
+document, and the LFM2 asset, downloaded only if you choose that translation
+model, by the LFM Open License v1.0 linked in its row. The ReazonSpeech, Kanaria,
+Haas-ja and Hy-MT3 assets are Apache-2.0, whose text is reproduced in
+[§4](#4-license-texts), and the Parakeet Ultra assets CC-BY-4.0, linked in their
+rows; each is downloaded only if you choose that model. The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
 and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 
 | Model file | Repository | Pinned revision | License |
@@ -286,11 +291,29 @@ and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 | ggml-medium-q5_0.bin | `ggerganov/whisper.cpp` | `5359861c739e955e79d9a303bcbc70fb988958b1` | MIT (OpenAI Whisper weights, GGML conversion) |
 | ggml-small.bin | `ggerganov/whisper.cpp` | `5359861c739e955e79d9a303bcbc70fb988958b1` | MIT (OpenAI Whisper weights, GGML conversion) |
 | ggml-base.bin | `ggerganov/whisper.cpp` | `5359861c739e955e79d9a303bcbc70fb988958b1` | MIT (OpenAI Whisper weights, GGML conversion) |
+| reazonspeech-k2-v2-encoder.int8.onnx | `reazon-research/reazonspeech-k2-v2` | `291488c8151be24d7da4bf7af26e533fad96e407` | Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research) |
+| reazonspeech-k2-v2-decoder.onnx | `reazon-research/reazonspeech-k2-v2` | `291488c8151be24d7da4bf7af26e533fad96e407` | Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research) |
+| reazonspeech-k2-v2-joiner.int8.onnx | `reazon-research/reazonspeech-k2-v2` | `291488c8151be24d7da4bf7af26e533fad96e407` | Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research) |
+| reazonspeech-k2-v2-tokens.txt | `reazon-research/reazonspeech-k2-v2` | `291488c8151be24d7da4bf7af26e533fad96e407` | Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research) |
+| kanaria-v1.0-encoder.q8.onnx | `Parakeet-Inc/kanaria` | `3aa46a13011f357e7acb029e1ab0b4fa0986036a` | Apache-2.0 (Kanaria v1.0, by Parakeet Inc.) |
+| kanaria-v1.0-decoder.onnx | `Parakeet-Inc/kanaria` | `3aa46a13011f357e7acb029e1ab0b4fa0986036a` | Apache-2.0 (Kanaria v1.0, by Parakeet Inc.) |
+| kanaria-v1.0-joiner.onnx | `Parakeet-Inc/kanaria` | `3aa46a13011f357e7acb029e1ab0b4fa0986036a` | Apache-2.0 (Kanaria v1.0, by Parakeet Inc.) |
+| kanaria-v1.0-tokens.txt | `Parakeet-Inc/kanaria` | `3aa46a13011f357e7acb029e1ab0b4fa0986036a` | Apache-2.0 (Kanaria v1.0, by Parakeet Inc.) |
+| haas-ja-v1.5-encoder.int8.onnx | `sakurasui/Haas-ja-v1.5-sherpa-onnx-int8` | `a37a9abef13de1d96eaf3723f791f4c03701cb9c` | Apache-2.0 (Haas-ja v1.5, by Third Intelligence; unofficial ONNX conversion) |
+| haas-ja-v1.5-decoder.onnx | `sakurasui/Haas-ja-v1.5-sherpa-onnx-int8` | `a37a9abef13de1d96eaf3723f791f4c03701cb9c` | Apache-2.0 (Haas-ja v1.5, by Third Intelligence; unofficial ONNX conversion) |
+| haas-ja-v1.5-joiner.onnx | `sakurasui/Haas-ja-v1.5-sherpa-onnx-int8` | `a37a9abef13de1d96eaf3723f791f4c03701cb9c` | Apache-2.0 (Haas-ja v1.5, by Third Intelligence; unofficial ONNX conversion) |
+| haas-ja-v1.5-tokens.txt | `sakurasui/Haas-ja-v1.5-sherpa-onnx-int8` | `a37a9abef13de1d96eaf3723f791f4c03701cb9c` | Apache-2.0 (Haas-ja v1.5, by Third Intelligence; unofficial ONNX conversion) |
+| parakeet-ultra-encoder.int8.onnx | `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` | `4b0343cafa24552cee726dedd0c36d7aaf97d87d` | CC-BY-4.0, <https://creativecommons.org/licenses/by/4.0/> (Parakeet Ultra, by Moondream; ONNX conversion) |
+| parakeet-ultra-decoder.int8.onnx | `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` | `4b0343cafa24552cee726dedd0c36d7aaf97d87d` | CC-BY-4.0, <https://creativecommons.org/licenses/by/4.0/> (Parakeet Ultra, by Moondream; ONNX conversion) |
+| parakeet-ultra-joiner.int8.onnx | `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` | `4b0343cafa24552cee726dedd0c36d7aaf97d87d` | CC-BY-4.0, <https://creativecommons.org/licenses/by/4.0/> (Parakeet Ultra, by Moondream; ONNX conversion) |
+| parakeet-ultra-tokens.txt | `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` | `4b0343cafa24552cee726dedd0c36d7aaf97d87d` | CC-BY-4.0, <https://creativecommons.org/licenses/by/4.0/> (Parakeet Ultra, by Moondream; ONNX conversion) |
 | plamo-3-translate-31b-Q4_K_M.gguf | `pfnet/plamo-3-translate-31b-GGUF` | `7970aee3005211df5d90740a3e009a9b26be4df9` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-8b-Q4_K_M.gguf | `pfnet/plamo-3-translate-8b-GGUF` | `2234f168757f570714b333049c9d018161ec5277` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-8b-Q3_K_M.gguf | `pfnet/plamo-3-translate-8b-GGUF` | `2234f168757f570714b333049c9d018161ec5277` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-2b-Q4_K_M.gguf | `pfnet/plamo-3-translate-2b-GGUF` | `232fbd7916519edecddfdae0beae7e76fe70453f` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
 | plamo-3-translate-0.8b-Q4_K_M.gguf | `pfnet/plamo-3-translate-0.8b-GGUF` | `dbeb0856cb0b004b484f190bb71dd65876297013` | PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>) |
+| LFM2-350M-ENJP-MT-Q8_0.gguf | `LiquidAI/LFM2-350M-ENJP-MT-GGUF` | `889c88c3d3681b4f342ae210a1d2a1369aba0e10` | LFM Open License v1.0, by Liquid AI (not open source: commercial use by an organization with annual revenue of US$10M or more is not licensed; see <https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT-GGUF/blob/889c88c3d3681b4f342ae210a1d2a1369aba0e10/LICENSE>) |
+| Hy-MT3-7B-Q4_K_M.gguf | `tencent/Hy-MT3-7B-GGUF` | `4447cb3fa166b0a9b7219fe942a7fa979ac46423` | Apache-2.0 (Hy-MT3, by Tencent) |
 | ggml-silero-v6.2.0.bin | `ggml-org/whisper-vad` | `9ffd54a1e1ee413ddf265af9913beaf518d1639b` | MIT (Silero VAD) |
 
 Attribution for the MIT-licensed model weights and the VAD model:
@@ -304,6 +327,27 @@ Attribution for the MIT-licensed model weights and the VAD model:
   academic use are free; commercial use requires prior registration with
   PFN. See
   <https://plamo.preferredai.jp/info/plamo-community-license-en>.
+- ReazonSpeech k2 v2 model weights: Apache-2.0, published by Reazon
+  Research (trained on the ReazonSpeech v2.0 corpus). Model card:
+  <https://huggingface.co/reazon-research/reazonspeech-k2-v2>.
+- Kanaria v1.0 model weights: Apache-2.0, published by Parakeet Inc.
+  Fine-tuned from ReazonSpeech k2 v2 (Reazon Human Interaction Lab,
+  Apache-2.0); part of the encoder was initialized from ModernBERT-Ja-70M
+  (Copyright (c) 2025 SB Intuitions, MIT). Model card:
+  <https://huggingface.co/Parakeet-Inc/kanaria>.
+- Haas-ja v1.5 model weights: Apache-2.0, by Third Intelligence
+  (<https://huggingface.co/third-intelligence/Haas-ja-v1.5>). The files are an
+  unofficial conversion to ONNX with an int8 encoder, not endorsed by Third
+  Intelligence: <https://huggingface.co/sakurasui/Haas-ja-v1.5-sherpa-onnx-int8>.
+- Parakeet Ultra model weights: CC-BY-4.0, by Moondream
+  (<https://huggingface.co/moondream/parakeet-ultra>), post-trained from NVIDIA
+  parakeet-tdt-0.6b-v3 (<https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3>).
+  The files are an int8 conversion to ONNX:
+  <https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8>.
+- Hy-MT3 7B model weights: Apache-2.0, Copyright (C) 2026 Tencent. Model card:
+  <https://huggingface.co/tencent/Hy-MT3-7B-GGUF>.
+
+The app downloads the files as published; it does not modify them.
 
 ## 3. Rust dependency inventory
 
@@ -313,7 +357,7 @@ platforms). The two workspace crates `overlaysubs` and `overlaysubs-core` are
 excluded. The license column reproduces each package's `license` field
 verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 
-- Third-party crates: **550**
+- Third-party crates: **533**
 - Distinct license units: **17**
 - Crates with no `license` field: **0** (every crate declares a license; none required a "see crate" fallback)
 
@@ -326,7 +370,6 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `alloc-stdlib` | 0.3.0 | BSD-3-Clause | https://github.com/dropbox/rust-alloc-no-stdlib |
 | `alsa` | 0.11.0 | Apache-2.0/MIT | https://github.com/diwic/alsa-rs |
 | `alsa-sys` | 0.4.0 | MIT | https://github.com/diwic/alsa-sys |
-| `android_system_properties` | 0.1.6 | MIT OR Apache-2.0 | https://github.com/nical/android_system_properties |
 | `anyhow` | 1.0.104 | MIT OR Apache-2.0 | https://github.com/dtolnay/anyhow |
 | `apple-cf` | 0.12.0 | MIT OR Apache-2.0 | https://github.com/doom-fish/apple-cf-rs |
 | `apple-metal` | 0.10.4 | MIT OR Apache-2.0 | https://github.com/doom-fish/apple-metal-rs |
@@ -341,15 +384,12 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `bindgen` | 0.72.1 | BSD-3-Clause | https://github.com/rust-lang/rust-bindgen |
 | `bit-set` | 0.11.1 | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-vec |
 | `bit-vec` | 0.10.2 | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-vec |
-| `bitflags` | 1.3.2 | MIT/Apache-2.0 | https://github.com/bitflags/bitflags |
 | `bitflags` | 2.13.2 | MIT OR Apache-2.0 | https://github.com/bitflags/bitflags |
 | `block-buffer` | 0.12.1 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils |
 | `block2` | 0.6.2 | MIT | https://github.com/madsmtm/objc2 |
 | `brotli` | 9.1.1 | BSD-3-Clause AND MIT | https://github.com/dropbox/rust-brotli |
 | `brotli-decompressor` | 6.2.0 | BSD-3-Clause/MIT | https://github.com/dropbox/rust-brotli-decompressor |
-| `bs58` | 0.5.1 | MIT/Apache-2.0 | https://github.com/Nullus157/bs58-rs |
 | `bumpalo` | 3.20.3 | MIT OR Apache-2.0 | https://github.com/fitzgen/bumpalo |
-| `bytemuck` | 1.25.2 | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/bytemuck |
 | `byteorder` | 1.5.0 | Unlicense OR MIT | https://github.com/BurntSushi/byteorder |
 | `bytes` | 1.12.1 | MIT | https://github.com/tokio-rs/bytes |
 | `bzip2` | 0.4.4 | MIT/Apache-2.0 | https://github.com/alexcrichton/bzip2-rs |
@@ -369,7 +409,6 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `cfg-if` | 1.0.5 | MIT OR Apache-2.0 | https://github.com/rust-lang/cfg-if |
 | `cfg_aliases` | 0.2.2 | MIT | https://github.com/katharostech/cfg_aliases |
 | `chacha20` | 0.10.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/stream-ciphers |
-| `chrono` | 0.4.45 | MIT OR Apache-2.0 | https://github.com/chronotope/chrono |
 | `cipher` | 0.5.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits |
 | `clang-sys` | 1.9.1 | Apache-2.0 | https://github.com/KyleMayes/clang-sys |
 | `cmake` | 0.1.58 | MIT OR Apache-2.0 | https://github.com/rust-lang/cmake-rs |
@@ -380,6 +419,7 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `constant_time_eq` | 0.6.1 | CC0-1.0 OR MIT-0 OR Apache-2.0 | https://codeberg.org/cesarb/constant_time_eq |
 | `cookie` | 0.18.3 | MIT OR Apache-2.0 | https://github.com/SergioBenitez/cookie-rs |
 | `core-foundation` | 0.10.1 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs |
+| `core-foundation` | 0.9.4 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs |
 | `core-foundation-sys` | 0.8.7 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs |
 | `core-graphics` | 0.25.0 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs |
 | `core-graphics-types` | 0.2.0 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs |
@@ -401,9 +441,6 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `dasp_sample` | 0.11.0 | MIT OR Apache-2.0 | https://github.com/rustaudio/sample.git |
 | `dbus` | 0.9.12 | Apache-2.0/MIT | https://github.com/diwic/dbus-rs |
 | `deflate64` | 0.1.12 | MIT | https://github.com/anatawa12/deflate64-rs |
-| `defmt` | 1.2.0 | MIT OR Apache-2.0 | https://github.com/knurling-rs/defmt |
-| `defmt-macros` | 1.2.0 | MIT OR Apache-2.0 | https://github.com/knurling-rs/defmt |
-| `defmt-parser` | 1.1.0 | MIT OR Apache-2.0 | https://github.com/knurling-rs/defmt |
 | `deranged` | 0.5.9 | MIT OR Apache-2.0 | https://github.com/jhpratt/deranged |
 | `derive_more` | 2.1.1 | MIT | https://github.com/JelteF/derive_more |
 | `derive_more-impl` | 2.1.1 | MIT | https://github.com/JelteF/derive_more |
@@ -479,7 +516,6 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `hashbrown` | 0.12.3 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown |
 | `hashbrown` | 0.17.1 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown |
 | `heck` | 0.5.0 | MIT OR Apache-2.0 | https://github.com/withoutboats/heck |
-| `hex` | 0.4.3 | MIT OR Apache-2.0 | https://github.com/KokaKiwi/rust-hex |
 | `hmac` | 0.13.0 | MIT OR Apache-2.0 | https://github.com/RustCrypto/MACs |
 | `html5ever` | 0.40.1 | MIT OR Apache-2.0 | https://github.com/servo/html5ever |
 | `http` | 1.5.0 | MIT OR Apache-2.0 | https://github.com/hyperium/http |
@@ -490,8 +526,6 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `hyper` | 1.12.0 | MIT | https://github.com/hyperium/hyper |
 | `hyper-rustls` | 0.27.10 | Apache-2.0 OR ISC OR MIT | https://github.com/rustls/hyper-rustls |
 | `hyper-util` | 0.1.21 | MIT | https://github.com/hyperium/hyper-util |
-| `iana-time-zone` | 0.1.65 | MIT OR Apache-2.0 | https://github.com/strawlab/iana-time-zone |
-| `iana-time-zone-haiku` | 0.1.2 | MIT OR Apache-2.0 | https://github.com/strawlab/iana-time-zone |
 | `ico` | 0.6.0 | MIT | https://github.com/mdsteele/rust-ico |
 | `icu_collections` | 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | `icu_locale_core` | 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
@@ -512,11 +546,6 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `itoa` | 1.0.18 | MIT OR Apache-2.0 | https://github.com/dtolnay/itoa |
 | `javascriptcore-rs` | 2.1.0 | MIT | https://github.com/tauri-apps/javascriptcore-rs |
 | `javascriptcore-rs-sys` | 2.1.0 | MIT | https://github.com/tauri-apps/javascriptcore-rs |
-| `jiff` | 0.2.39 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| `jiff-core` | 0.1.2 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| `jiff-static` | 0.2.39 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| `jiff-tzdb` | 0.1.9 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| `jiff-tzdb-platform` | 0.1.3 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
 | `jni` | 0.21.1 | MIT/Apache-2.0 | https://github.com/jni-rs/jni-rs |
 | `jni` | 0.22.4 | MIT OR Apache-2.0 | https://github.com/jni-rs/jni-rs |
 | `jni-macros` | 0.22.4 | MIT OR Apache-2.0 | https://github.com/jni-rs/jni-rs |
@@ -529,6 +558,7 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `jsonptr` | 0.8.2 | MIT OR Apache-2.0 | https://github.com/chanced/jsonptr |
 | `keyboard-types` | 0.7.0 | MIT OR Apache-2.0 | https://github.com/pyfisch/keyboard-types |
 | `keyboard-types` | 0.8.3 | MIT OR Apache-2.0 | https://github.com/rust-windowing/keyboard-types |
+| `keyring` | 3.6.3 | MIT OR Apache-2.0 | https://github.com/hwchen/keyring-rs.git |
 | `libappindicator` | 0.10.0 | Apache-2.0 OR MIT | - |
 | `libappindicator-sys` | 0.10.0 | Apache-2.0 OR MIT | - |
 | `libbz2-rs-sys` | 0.2.6 | bzip2-1.0.6 | https://github.com/trifectatechfoundation/libbzip2-rs |
@@ -551,6 +581,7 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `memchr` | 2.8.3 | Unlicense OR MIT | https://github.com/BurntSushi/memchr |
 | `memoffset` | 0.9.1 | MIT | https://github.com/Gilnaa/memoffset |
 | `mime` | 0.3.18 | MIT OR Apache-2.0 | https://github.com/hyperium/mime |
+| `mime_guess` | 2.0.5 | MIT | https://github.com/abonander/mime_guess |
 | `minimal-lexical` | 0.2.1 | MIT/Apache-2.0 | https://github.com/Alexhuszagh/minimal-lexical |
 | `miniz_oxide` | 0.8.9 | MIT OR Zlib OR Apache-2.0 | https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide |
 | `miniz_oxide` | 0.9.1 | MIT OR Zlib OR Apache-2.0 | https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide |
@@ -638,8 +669,6 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `rawpointer` | 0.2.1 | MIT/Apache-2.0 | https://github.com/bluss/rawpointer/ |
 | `redox_syscall` | 0.5.18 | MIT | https://gitlab.redox-os.org/redox-os/syscall |
 | `redox_users` | 0.5.3 | MIT | https://gitlab.redox-os.org/redox-os/users |
-| `ref-cast` | 1.0.27 | MIT OR Apache-2.0 | https://github.com/dtolnay/ref-cast |
-| `ref-cast-impl` | 1.0.27 | MIT OR Apache-2.0 | https://github.com/dtolnay/ref-cast |
 | `regex` | 1.13.1 | MIT OR Apache-2.0 | https://github.com/rust-lang/regex |
 | `regex-automata` | 0.4.18 | MIT OR Apache-2.0 | https://github.com/rust-lang/regex |
 | `regex-syntax` | 0.8.11 | MIT OR Apache-2.0 | https://github.com/rust-lang/regex |
@@ -657,17 +686,18 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `ryu` | 1.0.23 | Apache-2.0 OR BSL-1.0 | https://github.com/dtolnay/ryu |
 | `same-file` | 1.0.6 | Unlicense/MIT | https://github.com/BurntSushi/same-file |
 | `schemars` | 0.8.22 | MIT | https://github.com/GREsau/schemars |
-| `schemars` | 0.9.0 | MIT | https://github.com/GREsau/schemars |
-| `schemars` | 1.2.3 | MIT | https://github.com/GREsau/schemars |
 | `schemars_derive` | 0.8.22 | MIT | https://github.com/GREsau/schemars |
 | `scopeguard` | 1.2.0 | MIT OR Apache-2.0 | https://github.com/bluss/scopeguard |
-| `screencapturekit` | 12.0.1 | MIT OR Apache-2.0 | https://github.com/doom-fish/screencapturekit-rs |
+| `screencapturekit` | 12.0.2 | MIT OR Apache-2.0 | https://github.com/doom-fish/screencapturekit-rs |
+| `security-framework` | 2.11.1 | MIT OR Apache-2.0 | https://github.com/kornelski/rust-security-framework |
+| `security-framework` | 3.7.0 | MIT OR Apache-2.0 | https://github.com/kornelski/rust-security-framework |
+| `security-framework-sys` | 2.17.0 | MIT OR Apache-2.0 | https://github.com/kornelski/rust-security-framework |
 | `selectors` | 0.41.0 | MPL-2.0 | https://github.com/servo/stylo |
 | `semver` | 1.0.28 | MIT OR Apache-2.0 | https://github.com/dtolnay/semver |
-| `serde` | 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
+| `serde` | 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | `serde-untagged` | 0.1.9 | MIT OR Apache-2.0 | https://github.com/dtolnay/serde-untagged |
-| `serde_core` | 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
-| `serde_derive` | 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
+| `serde_core` | 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
+| `serde_derive` | 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | `serde_derive_internals` | 0.29.1 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | `serde_json` | 1.0.157 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
 | `serde_repr` | 0.1.21 | MIT OR Apache-2.0 | https://github.com/dtolnay/serde-repr |
@@ -680,8 +710,8 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `servo_arc` | 0.5.0 | MIT OR Apache-2.0 | https://github.com/servo/stylo |
 | `sha1` | 0.11.0 | MIT OR Apache-2.0 | https://github.com/RustCrypto/hashes |
 | `sha2` | 0.11.3 | MIT OR Apache-2.0 | https://github.com/RustCrypto/hashes |
-| `sherpa-onnx` | 2.0.3 | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx |
-| `sherpa-onnx-sys` | 2.0.3 | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx |
+| `sherpa-onnx` | 2.0.4 | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx |
+| `sherpa-onnx-sys` | 2.0.4 | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx |
 | `shlex` | 1.3.0 | MIT OR Apache-2.0 | https://github.com/comex/rust-shlex |
 | `shlex` | 2.0.1 | MIT OR Apache-2.0 | https://github.com/comex/rust-shlex |
 | `simd-adler32` | 0.3.10 | MIT | https://github.com/mcountryman/simd-adler32 |
@@ -691,7 +721,6 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `slab` | 0.4.12 | MIT | https://github.com/tokio-rs/slab |
 | `smallvec` | 1.16.4 | MIT OR Apache-2.0 | https://github.com/servo/rust-smallvec |
 | `socket2` | 0.6.5 | MIT OR Apache-2.0 | https://github.com/rust-lang/socket2 |
-| `softbuffer` | 0.4.8 | MIT OR Apache-2.0 | https://github.com/rust-windowing/softbuffer |
 | `soup3` | 0.9.0 | MIT | https://gitlab.gnome.org/World/Rust/soup3-rs |
 | `soup3-sys` | 0.9.0 | MIT | https://gitlab.gnome.org/World/Rust/soup3-rs |
 | `stable_deref_trait` | 1.2.1 | MIT OR Apache-2.0 | https://github.com/storyyeller/stable_deref_trait |
@@ -712,17 +741,17 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `tao-macros` | 0.1.4 | MIT OR Apache-2.0 | https://github.com/tauri-apps/tao |
 | `tar` | 0.4.46 | MIT OR Apache-2.0 | https://github.com/composefs/tar-rs |
 | `target-lexicon` | 0.13.5 | Apache-2.0 WITH LLVM-exception | https://github.com/bytecodealliance/target-lexicon |
-| `tauri` | 2.13.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
-| `tauri-build` | 2.8.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
-| `tauri-codegen` | 2.8.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
-| `tauri-macros` | 2.8.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| `tauri` | 2.13.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| `tauri-build` | 2.8.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| `tauri-codegen` | 2.8.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| `tauri-macros` | 2.8.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | `tauri-plugin` | 2.8.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | `tauri-plugin-dialog` | 2.9.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/plugins-workspace |
 | `tauri-plugin-fs` | 2.8.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/plugins-workspace |
 | `tauri-plugin-global-shortcut` | 2.4.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/plugins-workspace |
-| `tauri-runtime` | 2.13.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
-| `tauri-runtime-wry` | 2.13.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
-| `tauri-utils` | 2.11.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| `tauri-runtime` | 2.13.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| `tauri-runtime-wry` | 2.14.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| `tauri-utils` | 2.11.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | `tauri-winres` | 0.3.7 | MIT | https://github.com/tauri-apps/winres |
 | `tendril` | 0.5.1 | MIT OR Apache-2.0 | https://github.com/servo/html5ever |
 | `thiserror` | 1.0.69 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror |
@@ -754,6 +783,7 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `typed-path` | 0.13.0 | MIT OR Apache-2.0 | https://github.com/chipsenkbeil/typed-path |
 | `typeid` | 1.0.3 | MIT OR Apache-2.0 | https://github.com/dtolnay/typeid |
 | `typenum` | 1.20.1 | MIT OR Apache-2.0 | https://github.com/paholg/typenum |
+| `unicase` | 2.10.0 | MIT OR Apache-2.0 | https://github.com/seanmonstar/unicase |
 | `unicode-ident` | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | https://github.com/dtolnay/unicode-ident |
 | `unicode-segmentation` | 1.13.3 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-segmentation |
 | `untrusted` | 0.9.0 | ISC | https://github.com/briansmith/untrusted |
@@ -796,52 +826,49 @@ verbatim (SPDX expression); the texts are reproduced in [§4](#4-license-texts).
 | `winapi-util` | 0.1.11 | Unlicense OR MIT | https://github.com/BurntSushi/winapi-util |
 | `winapi-x86_64-pc-windows-gnu` | 0.4.0 | MIT/Apache-2.0 | https://github.com/retep998/winapi-rs |
 | `window-vibrancy` | 0.8.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri-plugin-vibrancy |
-| `windows` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows` | 0.62.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-collections` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-collections` | 0.3.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-core` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-core` | 0.62.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-future` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-future` | 0.3.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-implement` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-implement` | 0.60.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-interface` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-interface` | 0.59.3 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-link` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-link` | 0.2.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-numerics` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-numerics` | 0.3.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-reference` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-result` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-result` | 0.4.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-strings` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-strings` | 0.5.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-sys` | 0.45.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-sys` | 0.52.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-sys` | 0.59.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `windows-sys` | 0.60.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-sys` | 0.61.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-targets` | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-targets` | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-threading` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `windows-targets` | 0.53.5 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-threading` | 0.2.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `windows-time` | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-version` | 0.1.7 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_aarch64_gnullvm` | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_aarch64_gnullvm` | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `windows_aarch64_gnullvm` | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_aarch64_msvc` | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_aarch64_msvc` | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `windows_aarch64_msvc` | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_i686_gnu` | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_i686_gnu` | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `windows_i686_gnu` | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_i686_gnullvm` | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `windows_i686_gnullvm` | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_i686_msvc` | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_i686_msvc` | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `windows_i686_msvc` | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_x86_64_gnu` | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_x86_64_gnu` | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `windows_x86_64_gnu` | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_x86_64_gnullvm` | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_x86_64_gnullvm` | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `windows_x86_64_gnullvm` | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_x86_64_msvc` | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows_x86_64_msvc` | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `windows_x86_64_msvc` | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `winnow` | 1.0.5 | MIT | https://github.com/winnow-rs/winnow |
 | `winreg` | 0.56.0 | MIT | https://github.com/gentoo90/winreg-rs |
 | `wit-bindgen` | 0.57.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/bytecodealliance/wit-bindgen |
@@ -883,7 +910,7 @@ The text was taken from the license file of the first crate (alphabetically)
 that offers the license and ships a matching file; the source is noted under
 each section.
 
-### 4.1 MIT (494 crates)
+### 4.1 MIT (477 crates)
 
 Applies to the following crates (name version):
 
@@ -893,7 +920,6 @@ Applies to the following crates (name version):
   aho-corasick 1.1.5
   alsa 0.11.0
   alsa-sys 0.4.0
-  android_system_properties 0.1.6
   anyhow 1.0.104
   apple-cf 0.12.0
   apple-metal 0.10.4
@@ -907,15 +933,12 @@ Applies to the following crates (name version):
   base64 0.23.1
   bit-set 0.11.1
   bit-vec 0.10.2
-  bitflags 1.3.2
   bitflags 2.13.2
   block-buffer 0.12.1
   block2 0.6.2
   brotli 9.1.1
   brotli-decompressor 6.2.0
-  bs58 0.5.1
   bumpalo 3.20.3
-  bytemuck 1.25.2
   byteorder 1.5.0
   bytes 1.12.1
   bzip2 0.4.4
@@ -935,7 +958,6 @@ Applies to the following crates (name version):
   cfg-if 1.0.5
   cfg_aliases 0.2.2
   chacha20 0.10.2
-  chrono 0.4.45
   cipher 0.5.2
   cmake 0.1.58
   cmov 0.5.4
@@ -944,6 +966,7 @@ Applies to the following crates (name version):
   const-oid 0.10.2
   cookie 0.18.3
   core-foundation 0.10.1
+  core-foundation 0.9.4
   core-foundation-sys 0.8.7
   core-graphics 0.25.0
   core-graphics-types 0.2.0
@@ -962,9 +985,6 @@ Applies to the following crates (name version):
   dasp_sample 0.11.0
   dbus 0.9.12
   deflate64 0.1.12
-  defmt 1.2.0
-  defmt-macros 1.2.0
-  defmt-parser 1.1.0
   deranged 0.5.9
   derive_more 2.1.1
   derive_more-impl 2.1.1
@@ -1036,7 +1056,6 @@ Applies to the following crates (name version):
   hashbrown 0.12.3
   hashbrown 0.17.1
   heck 0.5.0
-  hex 0.4.3
   hmac 0.13.0
   html5ever 0.40.1
   http 1.5.0
@@ -1047,8 +1066,6 @@ Applies to the following crates (name version):
   hyper 1.12.0
   hyper-rustls 0.27.10
   hyper-util 0.1.21
-  iana-time-zone 0.1.65
-  iana-time-zone-haiku 0.1.2
   ico 0.6.0
   ident_case 1.0.1
   idna 1.1.0
@@ -1062,11 +1079,6 @@ Applies to the following crates (name version):
   itoa 1.0.18
   javascriptcore-rs 2.1.0
   javascriptcore-rs-sys 2.1.0
-  jiff 0.2.39
-  jiff-core 0.1.2
-  jiff-static 0.2.39
-  jiff-tzdb 0.1.9
-  jiff-tzdb-platform 0.1.3
   jni 0.21.1
   jni 0.22.4
   jni-macros 0.22.4
@@ -1079,6 +1091,7 @@ Applies to the following crates (name version):
   jsonptr 0.8.2
   keyboard-types 0.7.0
   keyboard-types 0.8.3
+  keyring 3.6.3
   libappindicator 0.10.0
   libappindicator-sys 0.10.0
   libc 0.2.191
@@ -1096,6 +1109,7 @@ Applies to the following crates (name version):
   memchr 2.8.3
   memoffset 0.9.1
   mime 0.3.18
+  mime_guess 2.0.5
   minimal-lexical 0.2.1
   miniz_oxide 0.8.9
   miniz_oxide 0.9.1
@@ -1180,8 +1194,6 @@ Applies to the following crates (name version):
   rawpointer 0.2.1
   redox_syscall 0.5.18
   redox_users 0.5.3
-  ref-cast 1.0.27
-  ref-cast-impl 1.0.27
   regex 1.13.1
   regex-automata 0.4.18
   regex-syntax 0.8.11
@@ -1196,16 +1208,17 @@ Applies to the following crates (name version):
   rustversion 1.0.23
   same-file 1.0.6
   schemars 0.8.22
-  schemars 0.9.0
-  schemars 1.2.3
   schemars_derive 0.8.22
   scopeguard 1.2.0
-  screencapturekit 12.0.1
+  screencapturekit 12.0.2
+  security-framework 2.11.1
+  security-framework 3.7.0
+  security-framework-sys 2.17.0
   semver 1.0.28
-  serde 1.0.229
+  serde 1.0.230
   serde-untagged 0.1.9
-  serde_core 1.0.229
-  serde_derive 1.0.229
+  serde_core 1.0.230
+  serde_derive 1.0.230
   serde_derive_internals 0.29.1
   serde_json 1.0.157
   serde_repr 0.1.21
@@ -1227,7 +1240,6 @@ Applies to the following crates (name version):
   slab 0.4.12
   smallvec 1.16.4
   socket2 0.6.5
-  softbuffer 0.4.8
   soup3 0.9.0
   soup3-sys 0.9.0
   stable_deref_trait 1.2.1
@@ -1244,17 +1256,17 @@ Applies to the following crates (name version):
   system-deps 9.0.1
   tao-macros 0.1.4
   tar 0.4.46
-  tauri 2.13.0
-  tauri-build 2.8.0
-  tauri-codegen 2.8.0
-  tauri-macros 2.8.0
+  tauri 2.13.1
+  tauri-build 2.8.1
+  tauri-codegen 2.8.1
+  tauri-macros 2.8.1
   tauri-plugin 2.8.0
   tauri-plugin-dialog 2.9.0
   tauri-plugin-fs 2.8.0
   tauri-plugin-global-shortcut 2.4.1
-  tauri-runtime 2.13.0
-  tauri-runtime-wry 2.13.0
-  tauri-utils 2.11.0
+  tauri-runtime 2.13.1
+  tauri-runtime-wry 2.14.0
+  tauri-utils 2.11.1
   tauri-winres 0.3.7
   tendril 0.5.1
   thiserror 1.0.69
@@ -1285,6 +1297,7 @@ Applies to the following crates (name version):
   typed-path 0.13.0
   typeid 1.0.3
   typenum 1.20.1
+  unicase 2.10.0
   unicode-ident 1.0.27
   unicode-segmentation 1.13.3
   ureq 2.12.1
@@ -1322,52 +1335,49 @@ Applies to the following crates (name version):
   winapi-util 0.1.11
   winapi-x86_64-pc-windows-gnu 0.4.0
   window-vibrancy 0.8.1
-  windows 0.101.0
   windows 0.62.2
-  windows-collections 0.101.0
   windows-collections 0.3.2
-  windows-core 0.101.0
   windows-core 0.62.2
-  windows-future 0.101.0
   windows-future 0.3.2
-  windows-implement 0.101.0
   windows-implement 0.60.2
-  windows-interface 0.101.0
   windows-interface 0.59.3
-  windows-link 0.101.0
   windows-link 0.2.1
-  windows-numerics 0.101.0
   windows-numerics 0.3.1
-  windows-reference 0.101.0
-  windows-result 0.101.0
   windows-result 0.4.1
-  windows-strings 0.101.0
   windows-strings 0.5.1
   windows-sys 0.45.0
   windows-sys 0.52.0
   windows-sys 0.59.0
+  windows-sys 0.60.2
   windows-sys 0.61.2
   windows-targets 0.42.2
   windows-targets 0.52.6
-  windows-threading 0.101.0
+  windows-targets 0.53.5
   windows-threading 0.2.1
-  windows-time 0.101.0
   windows-version 0.1.7
   windows_aarch64_gnullvm 0.42.2
   windows_aarch64_gnullvm 0.52.6
+  windows_aarch64_gnullvm 0.53.1
   windows_aarch64_msvc 0.42.2
   windows_aarch64_msvc 0.52.6
+  windows_aarch64_msvc 0.53.1
   windows_i686_gnu 0.42.2
   windows_i686_gnu 0.52.6
+  windows_i686_gnu 0.53.1
   windows_i686_gnullvm 0.52.6
+  windows_i686_gnullvm 0.53.1
   windows_i686_msvc 0.42.2
   windows_i686_msvc 0.52.6
+  windows_i686_msvc 0.53.1
   windows_x86_64_gnu 0.42.2
   windows_x86_64_gnu 0.52.6
+  windows_x86_64_gnu 0.53.1
   windows_x86_64_gnullvm 0.42.2
   windows_x86_64_gnullvm 0.52.6
+  windows_x86_64_gnullvm 0.53.1
   windows_x86_64_msvc 0.42.2
   windows_x86_64_msvc 0.52.6
+  windows_x86_64_msvc 0.53.1
   winnow 1.0.5
   winreg 0.56.0
   wit-bindgen 0.57.1
@@ -1415,7 +1425,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### 4.2 Apache-2.0 (386 crates)
+### 4.2 Apache-2.0 (375 crates)
 
 Applies to the following crates (name version):
 
@@ -1423,7 +1433,6 @@ Applies to the following crates (name version):
   adler2 2.0.1
   aes 0.9.4
   alsa 0.11.0
-  android_system_properties 0.1.6
   anyhow 1.0.104
   apple-cf 0.12.0
   apple-metal 0.10.4
@@ -1435,12 +1444,9 @@ Applies to the following crates (name version):
   base64 0.23.1
   bit-set 0.11.1
   bit-vec 0.10.2
-  bitflags 1.3.2
   bitflags 2.13.2
   block-buffer 0.12.1
-  bs58 0.5.1
   bumpalo 3.20.3
-  bytemuck 1.25.2
   bzip2 0.4.4
   bzip2 0.6.1
   bzip2-sys 0.1.13+1.0.8
@@ -1453,7 +1459,6 @@ Applies to the following crates (name version):
   cfg-expr 0.20.11
   cfg-if 1.0.5
   chacha20 0.10.2
-  chrono 0.4.45
   cipher 0.5.2
   clang-sys 1.9.1
   cmake 0.1.58
@@ -1463,6 +1468,7 @@ Applies to the following crates (name version):
   constant_time_eq 0.6.1
   cookie 0.18.3
   core-foundation 0.10.1
+  core-foundation 0.9.4
   core-foundation-sys 0.8.7
   core-graphics 0.25.0
   core-graphics-types 0.2.0
@@ -1478,9 +1484,6 @@ Applies to the following crates (name version):
   ctutils 0.4.8
   dasp_sample 0.11.0
   dbus 0.9.12
-  defmt 1.2.0
-  defmt-macros 1.2.0
-  defmt-parser 1.1.0
   deranged 0.5.9
   digest 0.11.3
   dirs 7.0.0
@@ -1531,15 +1534,12 @@ Applies to the following crates (name version):
   hashbrown 0.12.3
   hashbrown 0.17.1
   heck 0.5.0
-  hex 0.4.3
   hmac 0.13.0
   html5ever 0.40.1
   http 1.5.0
   httparse 1.10.1
   hybrid-array 0.4.15
   hyper-rustls 0.27.10
-  iana-time-zone 0.1.65
-  iana-time-zone-haiku 0.1.2
   ident_case 1.0.1
   idna 1.1.0
   idna_adapter 1.2.2
@@ -1561,6 +1561,7 @@ Applies to the following crates (name version):
   jsonptr 0.8.2
   keyboard-types 0.7.0
   keyboard-types 0.8.3
+  keyring 3.6.3
   libappindicator 0.10.0
   libappindicator-sys 0.10.0
   libc 0.2.191
@@ -1641,8 +1642,6 @@ Applies to the following crates (name version):
   rand_pcg 0.10.2
   raw-window-handle 0.6.2
   rawpointer 0.2.1
-  ref-cast 1.0.27
-  ref-cast-impl 1.0.27
   regex 1.13.1
   regex-automata 0.4.18
   regex-syntax 0.8.11
@@ -1657,12 +1656,15 @@ Applies to the following crates (name version):
   rustversion 1.0.23
   ryu 1.0.23
   scopeguard 1.2.0
-  screencapturekit 12.0.1
+  screencapturekit 12.0.2
+  security-framework 2.11.1
+  security-framework 3.7.0
+  security-framework-sys 2.17.0
   semver 1.0.28
-  serde 1.0.229
+  serde 1.0.230
   serde-untagged 0.1.9
-  serde_core 1.0.229
-  serde_derive 1.0.229
+  serde_core 1.0.230
+  serde_derive 1.0.230
   serde_derive_internals 0.29.1
   serde_json 1.0.157
   serde_repr 0.1.21
@@ -1675,8 +1677,8 @@ Applies to the following crates (name version):
   servo_arc 0.5.0
   sha1 0.11.0
   sha2 0.11.3
-  sherpa-onnx 2.0.3
-  sherpa-onnx-sys 2.0.3
+  sherpa-onnx 2.0.4
+  sherpa-onnx-sys 2.0.4
   shlex 1.3.0
   shlex 2.0.1
   simd_cesu8 1.2.0
@@ -1684,7 +1686,6 @@ Applies to the following crates (name version):
   siphasher 1.0.4
   smallvec 1.16.4
   socket2 0.6.5
-  softbuffer 0.4.8
   stable_deref_trait 1.2.1
   static_vcruntime 3.0.0
   string_cache 0.11.0
@@ -1698,17 +1699,17 @@ Applies to the following crates (name version):
   tao 0.38.0
   tao-macros 0.1.4
   tar 0.4.46
-  tauri 2.13.0
-  tauri-build 2.8.0
-  tauri-codegen 2.8.0
-  tauri-macros 2.8.0
+  tauri 2.13.1
+  tauri-build 2.8.1
+  tauri-codegen 2.8.1
+  tauri-macros 2.8.1
   tauri-plugin 2.8.0
   tauri-plugin-dialog 2.9.0
   tauri-plugin-fs 2.8.0
   tauri-plugin-global-shortcut 2.4.1
-  tauri-runtime 2.13.0
-  tauri-runtime-wry 2.13.0
-  tauri-utils 2.11.0
+  tauri-runtime 2.13.1
+  tauri-runtime-wry 2.14.0
+  tauri-utils 2.11.1
   tendril 0.5.1
   thiserror 1.0.69
   thiserror 2.0.21
@@ -1728,6 +1729,7 @@ Applies to the following crates (name version):
   typed-path 0.13.0
   typeid 1.0.3
   typenum 1.20.1
+  unicase 2.10.0
   unicode-ident 1.0.27
   unicode-segmentation 1.13.3
   ureq 2.12.1
@@ -1751,52 +1753,49 @@ Applies to the following crates (name version):
   winapi-i686-pc-windows-gnu 0.4.0
   winapi-x86_64-pc-windows-gnu 0.4.0
   window-vibrancy 0.8.1
-  windows 0.101.0
   windows 0.62.2
-  windows-collections 0.101.0
   windows-collections 0.3.2
-  windows-core 0.101.0
   windows-core 0.62.2
-  windows-future 0.101.0
   windows-future 0.3.2
-  windows-implement 0.101.0
   windows-implement 0.60.2
-  windows-interface 0.101.0
   windows-interface 0.59.3
-  windows-link 0.101.0
   windows-link 0.2.1
-  windows-numerics 0.101.0
   windows-numerics 0.3.1
-  windows-reference 0.101.0
-  windows-result 0.101.0
   windows-result 0.4.1
-  windows-strings 0.101.0
   windows-strings 0.5.1
   windows-sys 0.45.0
   windows-sys 0.52.0
   windows-sys 0.59.0
+  windows-sys 0.60.2
   windows-sys 0.61.2
   windows-targets 0.42.2
   windows-targets 0.52.6
-  windows-threading 0.101.0
+  windows-targets 0.53.5
   windows-threading 0.2.1
-  windows-time 0.101.0
   windows-version 0.1.7
   windows_aarch64_gnullvm 0.42.2
   windows_aarch64_gnullvm 0.52.6
+  windows_aarch64_gnullvm 0.53.1
   windows_aarch64_msvc 0.42.2
   windows_aarch64_msvc 0.52.6
+  windows_aarch64_msvc 0.53.1
   windows_i686_gnu 0.42.2
   windows_i686_gnu 0.52.6
+  windows_i686_gnu 0.53.1
   windows_i686_gnullvm 0.52.6
+  windows_i686_gnullvm 0.53.1
   windows_i686_msvc 0.42.2
   windows_i686_msvc 0.52.6
+  windows_i686_msvc 0.53.1
   windows_x86_64_gnu 0.42.2
   windows_x86_64_gnu 0.52.6
+  windows_x86_64_gnu 0.53.1
   windows_x86_64_gnullvm 0.42.2
   windows_x86_64_gnullvm 0.52.6
+  windows_x86_64_gnullvm 0.53.1
   windows_x86_64_msvc 0.42.2
   windows_x86_64_msvc 0.52.6
+  windows_x86_64_msvc 0.53.1
   wit-bindgen 0.57.1
   wry 0.58.2
   x11rb 0.13.2
@@ -2014,12 +2013,11 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### 4.3 Zlib (32 crates)
+### 4.3 Zlib (31 crates)
 
 Applies to the following crates (name version):
 
 ```text
-  bytemuck 1.25.2
   dispatch2 0.3.1
   foldhash 0.2.0
   lru-slab 0.1.3
@@ -2053,18 +2051,26 @@ Applies to the following crates (name version):
   zlib-rs 0.6.8
 ```
 
-Text source: the LICENSE-ZLIB file in the bytemuck 1.25.2 package.
+Text source: the LICENSE file in the foldhash 0.2.0 package.
 
 ```text
-Copyright (c) 2019 Daniel "Lokathor" Gee.
+Copyright (c) 2024 Orson Peters
 
-This software is provided 'as-is', without any express or implied warranty. In no event will the authors be held liable for any damages arising from the use of this software.
+This software is provided 'as-is', without any express or implied warranty. In
+no event will the authors be held liable for any damages arising from the use of
+this software.
 
-Permission is granted to anyone to use this software for any purpose, including commercial applications, and to alter it and redistribute it freely, subject to the following restrictions:
+Permission is granted to anyone to use this software for any purpose, including
+commercial applications, and to alter it and redistribute it freely, subject to
+the following restrictions:
 
-1. The origin of this software must not be misrepresented; you must not claim that you wrote the original software. If you use this software in a product, an acknowledgment in the product documentation would be appreciated but is not required.
+1. The origin of this software must not be misrepresented; you must not claim
+    that you wrote the original software. If you use this software in a product,
+    an acknowledgment in the product documentation would be appreciated but is
+    not required.
 
-2. Altered source versions must be plainly marked as such, and must not be misrepresented as being the original software.
+2. Altered source versions must be plainly marked as such, and must not be
+    misrepresented as being the original software.
 
 3. This notice may not be removed or altered from any source distribution.
 ```
@@ -2146,18 +2152,48 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 ```
 
-### 4.5 Unlicense (13 crates)
+### 4.5 BSD-3-Clause (11 crates)
+
+Applies to the following crates (name version):
+
+```text
+  alloc-no-stdlib 3.0.0
+  alloc-stdlib 0.3.0
+  bindgen 0.72.1
+  brotli 9.1.1
+  brotli-decompressor 6.2.0
+  num_enum 0.7.6
+  num_enum_derive 0.7.6
+  subtle 2.6.1
+  zstd 0.14.4
+  zstd-safe 8.3.0
+  zstd-sys 2.1.3+zstd.1.5.7
+```
+
+Text source: the LICENSE file in the alloc-no-stdlib 3.0.0 package.
+
+```text
+Copyright (c) 2016 Dropbox, Inc.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### 4.6 Unlicense (8 crates)
 
 Applies to the following crates (name version):
 
 ```text
   aho-corasick 1.1.5
   byteorder 1.5.0
-  jiff 0.2.39
-  jiff-core 0.1.2
-  jiff-static 0.2.39
-  jiff-tzdb 0.1.9
-  jiff-tzdb-platform 0.1.3
   memchr 2.8.3
   same-file 1.0.6
   walkdir 2.5.0
@@ -2193,41 +2229,6 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <http://unlicense.org/>
-```
-
-### 4.6 BSD-3-Clause (11 crates)
-
-Applies to the following crates (name version):
-
-```text
-  alloc-no-stdlib 3.0.0
-  alloc-stdlib 0.3.0
-  bindgen 0.72.1
-  brotli 9.1.1
-  brotli-decompressor 6.2.0
-  num_enum 0.7.6
-  num_enum_derive 0.7.6
-  subtle 2.6.1
-  zstd 0.14.4
-  zstd-safe 8.3.0
-  zstd-sys 2.1.3+zstd.1.5.7
-```
-
-Text source: the LICENSE file in the alloc-no-stdlib 3.0.0 package.
-
-```text
-Copyright (c) 2016 Dropbox, Inc.
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
-
-3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ### 4.7 ISC (7 crates)
@@ -3820,7 +3821,7 @@ not listed), the Tailwind CSS and tw-animate-css style sheets, and UI
 components copied from shadcn/ui into `ui/src/components/ui`. The subtitle
 overlay uses no third-party code.
 
-- Packages: **57**
+- Packages: **59**
 
 | Package | Version | License |
 |---|---|---|
@@ -3828,49 +3829,51 @@ overlay uses no third-party code.
 | `@floating-ui/dom` | 1.8.0 | MIT |
 | `@floating-ui/react-dom` | 2.1.9 | MIT |
 | `@floating-ui/utils` | 0.2.12 | MIT |
-| `@radix-ui/number` | 1.1.3 | MIT |
-| `@radix-ui/primitive` | 1.2.0 | MIT |
-| `@radix-ui/react-alert-dialog` | 1.2.1 | MIT |
-| `@radix-ui/react-arrow` | 1.1.17 | MIT |
-| `@radix-ui/react-checkbox` | 1.4.1 | MIT |
-| `@radix-ui/react-collapsible` | 1.2.1 | MIT |
-| `@radix-ui/react-collection` | 1.2.0 | MIT |
-| `@radix-ui/react-compose-refs` | 1.1.5 | MIT |
-| `@radix-ui/react-context` | 1.3.0 | MIT |
-| `@radix-ui/react-dialog` | 1.3.1 | MIT |
-| `@radix-ui/react-direction` | 1.2.0 | MIT |
-| `@radix-ui/react-dismissable-layer` | 1.2.1 | MIT |
-| `@radix-ui/react-focus-guards` | 1.2.0 | MIT |
-| `@radix-ui/react-focus-scope` | 1.3.1 | MIT |
-| `@radix-ui/react-id` | 1.1.4 | MIT |
-| `@radix-ui/react-label` | 2.1.17 | MIT |
-| `@radix-ui/react-popper` | 1.4.0 | MIT |
-| `@radix-ui/react-portal` | 1.2.0 | MIT |
-| `@radix-ui/react-presence` | 1.1.11 | MIT |
-| `@radix-ui/react-primitive` | 2.2.0 | MIT |
-| `@radix-ui/react-progress` | 1.2.1 | MIT |
-| `@radix-ui/react-select` | 2.4.1 | MIT |
-| `@radix-ui/react-slider` | 1.6.1 | MIT |
-| `@radix-ui/react-slot` | 1.5.0 | MIT |
-| `@radix-ui/react-switch` | 1.4.1 | MIT |
-| `@radix-ui/react-tooltip` | 1.4.1 | MIT |
-| `@radix-ui/react-use-callback-ref` | 1.1.5 | MIT |
-| `@radix-ui/react-use-controllable-state` | 1.3.0 | MIT |
-| `@radix-ui/react-use-effect-event` | 0.0.5 | MIT |
-| `@radix-ui/react-use-layout-effect` | 1.1.4 | MIT |
-| `@radix-ui/react-use-size` | 1.1.5 | MIT |
-| `@radix-ui/react-visually-hidden` | 1.2.13 | MIT |
+| `@radix-ui/react-alert-dialog` | 1.2.4 | MIT |
+| `@radix-ui/react-arrow` | 1.1.20 | MIT |
+| `@radix-ui/react-checkbox` | 1.4.4 | MIT |
+| `@radix-ui/react-collapsible` | 1.2.4 | MIT |
+| `@radix-ui/react-collection` | 1.2.3 | MIT |
+| `@radix-ui/react-compose-refs` | 1.1.7 | MIT |
+| `@radix-ui/react-context` | 1.3.2 | MIT |
+| `@radix-ui/react-dialog` | 1.3.4 | MIT |
+| `@radix-ui/react-direction` | 1.2.2 | MIT |
+| `@radix-ui/react-dismissable-layer` | 1.2.4 | MIT |
+| `@radix-ui/react-dropdown-menu` | 2.2.4 | MIT |
+| `@radix-ui/react-focus-guards` | 1.2.2 | MIT |
+| `@radix-ui/react-focus-scope` | 1.3.4 | MIT |
+| `@radix-ui/react-id` | 1.1.6 | MIT |
+| `@radix-ui/react-label` | 2.1.20 | MIT |
+| `@radix-ui/react-menu` | 2.2.4 | MIT |
+| `@radix-ui/react-popper` | 1.4.3 | MIT |
+| `@radix-ui/react-portal` | 1.2.3 | MIT |
+| `@radix-ui/react-presence` | 1.1.13 | MIT |
+| `@radix-ui/react-primitive` | 2.2.3 | MIT |
+| `@radix-ui/react-progress` | 1.2.4 | MIT |
+| `@radix-ui/react-roving-focus` | 1.2.4 | MIT |
+| `@radix-ui/react-select` | 2.4.4 | MIT |
+| `@radix-ui/react-slider` | 1.6.4 | MIT |
+| `@radix-ui/react-slot` | 1.5.3 | MIT |
+| `@radix-ui/react-switch` | 1.4.4 | MIT |
+| `@radix-ui/react-tooltip` | 1.4.4 | MIT |
+| `@radix-ui/react-use-callback-ref` | 1.1.7 | MIT |
+| `@radix-ui/react-use-controllable-state` | 1.3.3 | MIT |
+| `@radix-ui/react-use-effect-event` | 0.0.7 | MIT |
+| `@radix-ui/react-use-is-hydrated` | 0.1.5 | MIT |
+| `@radix-ui/react-use-layout-effect` | 1.1.6 | MIT |
+| `@radix-ui/react-use-size` | 1.1.7 | MIT |
+| `@radix-ui/react-visually-hidden` | 1.2.16 | MIT |
+| `@radix-ui/utils` | 0.0.5 | MIT |
 | `@tauri-apps/api` | 2.13.0 | Apache-2.0 OR MIT |
 | `@tauri-apps/plugin-dialog` | 2.9.0 | MIT OR Apache-2.0 |
-| `aria-hidden` | 1.2.6 | MIT |
 | `class-variance-authority` | 0.7.1 | Apache-2.0 |
 | `clsx` | 2.1.1 | MIT |
 | `get-nonce` | 1.0.1 | MIT |
-| `lucide-react` | 0.552.0 | ISC |
+| `lucide-react` | 1.92.0 | ISC |
 | `react` | 19.3.1 | MIT |
 | `react-dom` | 19.3.1 | MIT |
 | `react-remove-scroll` | 2.7.2 | MIT |
-| `react-remove-scroll-bar` | 2.3.8 | MIT |
+| `react-remove-scroll-bar` | 2.3.9 | MIT |
 | `react-style-singleton` | 2.2.3 | MIT |
 | `scheduler` | 0.28.0 | MIT |
 | `shadcn/ui` | - | MIT |
@@ -3878,7 +3881,7 @@ overlay uses no third-party code.
 | `tailwind-merge` | 3.7.3 | MIT |
 | `tailwindcss` | 4.3.5 | MIT |
 | `tslib` | 2.9.1 | 0BSD |
-| `tw-animate-css` | 1.4.0 | MIT |
+| `tw-animate-css` | 1.5.0 | MIT |
 | `use-callback-ref` | 1.3.3 | MIT |
 | `use-sidecar` | 1.1.3 | MIT |
 
@@ -3886,43 +3889,46 @@ Each text below is the license file shipped in the package (for shadcn/ui, the
 license file of its repository); packages that ship an identical file share
 one copy.
 
-### 5.1 MIT (32 packages)
+### 5.1 MIT (35 packages)
 
 Applies to the following packages (name version):
 
 ```text
-@radix-ui/number 1.1.3
-@radix-ui/primitive 1.2.0
-@radix-ui/react-alert-dialog 1.2.1
-@radix-ui/react-arrow 1.1.17
-@radix-ui/react-checkbox 1.4.1
-@radix-ui/react-collapsible 1.2.1
-@radix-ui/react-collection 1.2.0
-@radix-ui/react-compose-refs 1.1.5
-@radix-ui/react-context 1.3.0
-@radix-ui/react-dialog 1.3.1
-@radix-ui/react-direction 1.2.0
-@radix-ui/react-dismissable-layer 1.2.1
-@radix-ui/react-focus-guards 1.2.0
-@radix-ui/react-focus-scope 1.3.1
-@radix-ui/react-id 1.1.4
-@radix-ui/react-label 2.1.17
-@radix-ui/react-popper 1.4.0
-@radix-ui/react-portal 1.2.0
-@radix-ui/react-presence 1.1.11
-@radix-ui/react-primitive 2.2.0
-@radix-ui/react-progress 1.2.1
-@radix-ui/react-select 2.4.1
-@radix-ui/react-slider 1.6.1
-@radix-ui/react-slot 1.5.0
-@radix-ui/react-switch 1.4.1
-@radix-ui/react-tooltip 1.4.1
-@radix-ui/react-use-callback-ref 1.1.5
-@radix-ui/react-use-controllable-state 1.3.0
-@radix-ui/react-use-effect-event 0.0.5
-@radix-ui/react-use-layout-effect 1.1.4
-@radix-ui/react-use-size 1.1.5
-@radix-ui/react-visually-hidden 1.2.13
+@radix-ui/react-alert-dialog 1.2.4
+@radix-ui/react-arrow 1.1.20
+@radix-ui/react-checkbox 1.4.4
+@radix-ui/react-collapsible 1.2.4
+@radix-ui/react-collection 1.2.3
+@radix-ui/react-compose-refs 1.1.7
+@radix-ui/react-context 1.3.2
+@radix-ui/react-dialog 1.3.4
+@radix-ui/react-direction 1.2.2
+@radix-ui/react-dismissable-layer 1.2.4
+@radix-ui/react-dropdown-menu 2.2.4
+@radix-ui/react-focus-guards 1.2.2
+@radix-ui/react-focus-scope 1.3.4
+@radix-ui/react-id 1.1.6
+@radix-ui/react-label 2.1.20
+@radix-ui/react-menu 2.2.4
+@radix-ui/react-popper 1.4.3
+@radix-ui/react-portal 1.2.3
+@radix-ui/react-presence 1.1.13
+@radix-ui/react-primitive 2.2.3
+@radix-ui/react-progress 1.2.4
+@radix-ui/react-roving-focus 1.2.4
+@radix-ui/react-select 2.4.4
+@radix-ui/react-slider 1.6.4
+@radix-ui/react-slot 1.5.3
+@radix-ui/react-switch 1.4.4
+@radix-ui/react-tooltip 1.4.4
+@radix-ui/react-use-callback-ref 1.1.7
+@radix-ui/react-use-controllable-state 1.3.3
+@radix-ui/react-use-effect-event 0.0.7
+@radix-ui/react-use-is-hydrated 0.1.5
+@radix-ui/react-use-layout-effect 1.1.6
+@radix-ui/react-use-size 1.1.7
+@radix-ui/react-visually-hidden 1.2.16
+@radix-ui/utils 0.0.5
 ```
 
 ```text
@@ -3949,43 +3955,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 5.2 MIT (5 packages)
-
-Applies to the following packages (name version):
-
-```text
-aria-hidden 1.2.6
-react-remove-scroll 2.7.2
-react-style-singleton 2.2.3
-use-callback-ref 1.3.3
-use-sidecar 1.1.3
-```
-
-```text
-MIT License
-
-Copyright (c) 2017 Anton Korzunov
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### 5.3 MIT (4 packages)
+### 5.2 MIT (4 packages)
 
 Applies to the following packages (name version):
 
@@ -4017,6 +3987,41 @@ FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### 5.3 MIT (4 packages)
+
+Applies to the following packages (name version):
+
+```text
+react-remove-scroll 2.7.2
+react-style-singleton 2.2.3
+use-callback-ref 1.3.3
+use-sidecar 1.1.3
+```
+
+```text
+MIT License
+
+Copyright (c) 2017 Anton Korzunov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### 5.4 MIT (3 packages)
@@ -4529,13 +4534,13 @@ SOFTWARE.
 Applies to the following packages (name version):
 
 ```text
-lucide-react 0.552.0
+lucide-react 1.92.0
 ```
 
 ```text
 ISC License
 
-Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2023 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2025.
+Copyright (c) 2026 Lucide Icons and Contributors
 
 Permission to use, copy, modify, and/or distribute this software for any
 purpose with or without fee is hereby granted, provided that the above
@@ -4551,9 +4556,13 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ---
 
-The MIT License (MIT) (for portions derived from Feather)
+The following Lucide icons are derived from the Feather project:
 
-Copyright (c) 2013-2023 Cole Bemis
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -4575,6 +4584,38 @@ SOFTWARE.
 ```
 
 ### 5.11 MIT (1 package)
+
+Applies to the following packages (name version):
+
+```text
+react-remove-scroll-bar 2.3.9
+```
+
+```text
+MIT License
+
+Copyright (c) 2025 Anton Korzunov <thekashey@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### 5.12 MIT (1 package)
 
 Applies to the following packages (name version):
 
@@ -4606,7 +4647,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 5.12 MIT (1 package)
+### 5.13 MIT (1 package)
 
 Applies to the following packages (name version):
 
@@ -4638,7 +4679,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 5.13 MIT (1 package)
+### 5.14 MIT (1 package)
 
 Applies to the following packages (name version):
 
@@ -4670,7 +4711,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 5.14 MIT (1 package)
+### 5.15 MIT (1 package)
 
 Applies to the following packages (name version):
 
@@ -4702,7 +4743,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 5.15 0BSD (1 package)
+### 5.16 0BSD (1 package)
 
 Applies to the following packages (name version):
 
@@ -4725,12 +4766,12 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### 5.16 MIT (1 package)
+### 5.17 MIT (1 package)
 
 Applies to the following packages (name version):
 
 ```text
-tw-animate-css 1.4.0
+tw-animate-css 1.5.0
 ```
 
 ```text
@@ -4756,6 +4797,3 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
-
-`react-remove-scroll-bar` 2.3.8 ships no license file; its package.json declares
-MIT, author Anton Korzunov. The MIT text is reproduced in [§4](#4-license-texts).

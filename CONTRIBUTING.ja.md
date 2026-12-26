@@ -110,7 +110,7 @@ npx --yes @tauri-apps/cli@^2 build --features metal    # macOS
 | パス | 内容 |
 |---|---|
 | `crates/core/` | エンジン非依存のロジック。ティア選択（`tier.rs`）、モデル定義（`registry.rs`）、PFML3 プロンプト（`pfml.rs`）、発話区切り（`endpoint.rs`）、セッション（`session.rs`）、SRT/TXT 出力（`export.rs`） |
-| `src-tauri/src/` | Tauri アプリ本体。`main.rs`（設定・コマンド・トレイ・ホットキー）、`capture.rs`（WASAPI loopback / マイク）、`engine.rs`（whisper.cpp / llama.cpp アダプタ）、`download.rs`（再開可能・SHA-256 検証付きダウンロード）、`hw.rs`（ハードウェア検出） |
+| `src-tauri/src/` | Tauri アプリ本体。`main.rs`（設定・コマンド・トレイ・ホットキー）、`capture.rs`（WASAPI loopback / マイク）、`engine.rs`（whisper.cpp / llama.cpp アダプタ）、`cloud_api.rs`（OpenAI 互換クラウド API とそのキー）、`download.rs`（再開可能・SHA-256 検証付きダウンロード）、`hw.rs`（ハードウェア検出） |
 | `src-tauri/capabilities/` | Tauri の権限設定。新しい API を使うときはここも更新します。 |
 | `ui/` | 設定画面（React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui、Vite でビルド）とオーバーレイ（`ui/public` の素の ES モジュール）。共通の文言は `ui/shared/i18n.js`、`ui/dev/mock-tauri.js` は `npm run dev` 用の Tauri ブリッジの代替です。 |
 | `models.json` | モデル定義（URL・サイズ・SHA-256・ティア）。 |
@@ -126,6 +126,8 @@ npx --yes @tauri-apps/cli@^2 build --features metal    # macOS
 - `size` と `sha256` は実ファイルと一致させてください。ダウンロードはハッシュ検証に失敗すると一時ファイルを削除します。
 - 各ティアにデフォルトの ASR と翻訳モデルが必要です（VAD は全ティア共通）。`Registry::parse` が起動時に検証します。
 - サイズを変更した場合は、docs/index.html と docs/ja/index.html（利用者向けのダウンロード量の表）と README のティア表も更新してください。
+- PLaMo 以外の翻訳モデルには `"engine": {"type": "chat", "system": "...", "user": "..."}` を書きます。llama.cpp がこのメッセージを GGUF のチャットテンプレートで組み立てます。`{target}` は訳文言語の英語名に、`{text}` は訳す文に置き換わります（user には `{text}` が必要です）。あわせて `langs`（扱える言語。翻訳ページで選べる言語をこれに絞ります）と `license`（「情報」画面に表示します）も書いてください。追加できるのは、llama.cpp が扱えるチャットテンプレートを持ち（扱えないものは読み込み時にエラーになります）、考える過程を出力しないモデルだけです。出力すると字幕に流れてしまいます。
+- Whisper 以外の音声認識モデルは sherpa-onnx で動かせます（`sherpa` 付きのビルド。リリースビルドの `diarize` に含まれます）。`"engine": {"type": "sherpa", "model_type": "transducer"}`（または `"nemo_transducer"`）と書き、モデル自身のファイルをエンコーダーにして、デコーダー・ジョイナー・トークンは `extra` に `{"role": "decoder" | "joiner" | "tokens", "url", "file", "size", "sha256"}` の形で、モデル本体と同じくコミット固定で書きます。全モデルのファイルは1つのフォルダーに置くので、ファイル名はモデルの id で始めてください（2つのモデルが同じ名前を使うと `Registry::parse` が拒否します）。`langs` と `license` も上と同じく書いてください。CPU で動き、プロンプトを受け取らないので、用語集は翻訳にだけ効きます。
 
 ## UI と言語
 

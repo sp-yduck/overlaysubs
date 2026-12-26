@@ -21,6 +21,14 @@ export interface ModelDef {
   size: number
   sha256: string
   default_for: Tier[]
+  /** Absent for the kind's original engine (whisper.cpp, PLaMo's PFML3 prompt). */
+  engine?: { type: string }
+  /** The languages the model handles, as base codes; absent for every language. */
+  langs?: string[]
+  /** A license the terms of use do not name. */
+  license?: { name: string; url: string }
+  /** More files the model needs (sherpa-onnx models). */
+  extra?: { role: string; size: number }[]
 }
 
 export interface Registry {
@@ -199,7 +207,7 @@ export interface UpdateProgress {
 export interface Commands {
   snapshot: { args: Record<string, never>; result: Snapshot }
   save_settings: { args: { settings: Settings }; result: void }
-  store_cloud_api_key: { args: { kind: "asr" | "translator"; apiKey: string | null }; result: boolean }
+  store_cloud_api_key: { args: { kind: "asr" | "translator"; baseUrl: string; apiKey: string | null }; result: boolean }
   cloud_api_models: { args: { kind: "asr" | "translator"; baseUrl: string; apiKey: string | null }; result: string[] }
   cloud_api_test: { args: { kind: "asr" | "translator"; baseUrl: string; model: string; apiKey: string | null }; result: void }
   accept_terms: { args: Record<string, never>; result: void }

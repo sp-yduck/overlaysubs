@@ -59,6 +59,176 @@
       ]
     },
     {
+      "id": "reazonspeech-k2-v2-int8",
+      "kind": "asr",
+      "label": "ReazonSpeech k2 v2 (int8)",
+      "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/encoder-epoch-99-avg-1.int8.onnx",
+      "file": "reazonspeech-k2-v2-encoder.int8.onnx",
+      "size": 154670139,
+      "sha256": "2c7bd08a8a99f9ddd0d9e458456577b1f6279214e51426f114f9eced44c54e1d",
+      "default_for": [],
+      "engine": {
+        "type": "sherpa",
+        "model_type": "transducer"
+      },
+      "extra": [
+        {
+          "role": "decoder",
+          "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/decoder-epoch-99-avg-1.onnx",
+          "file": "reazonspeech-k2-v2-decoder.onnx",
+          "size": 11767836,
+          "sha256": "58b18211ae06265466bfa17172dab574df94f76c8bcb61a3640c28ba860e4124"
+        },
+        {
+          "role": "joiner",
+          "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/joiner-epoch-99-avg-1.int8.onnx",
+          "file": "reazonspeech-k2-v2-joiner.int8.onnx",
+          "size": 2696970,
+          "sha256": "49cc7ea1d3d35a40a27442db5e89996da64bf0e683a903dce76e99e57a12e4de"
+        },
+        {
+          "role": "tokens",
+          "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/tokens.txt",
+          "file": "reazonspeech-k2-v2-tokens.txt",
+          "size": 45754,
+          "sha256": "2c3ac659818a48a0c04010e0593bbc4d7c8a24a054340b01131499c05fd52def"
+        }
+      ],
+      "langs": [
+        "ja"
+      ],
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      }
+    },
+    {
+      "id": "kanaria-v1.0-int8",
+      "kind": "asr",
+      "label": "Kanaria v1.0 (int8)",
+      "url": "https://huggingface.co/Parakeet-Inc/kanaria/resolve/3aa46a13011f357e7acb029e1ab0b4fa0986036a/onnx/v1_0/encoder.q8.onnx",
+      "file": "kanaria-v1.0-encoder.q8.onnx",
+      "size": 264416316,
+      "sha256": "462b7554baad4a64ec9272cfe5126904c296c5be7e6ca6ada9aa4709d33af115",
+      "default_for": [],
+      "engine": {
+        "type": "sherpa",
+        "model_type": "transducer"
+      },
+      "extra": [
+        {
+          "role": "decoder",
+          "url": "https://huggingface.co/Parakeet-Inc/kanaria/resolve/3aa46a13011f357e7acb029e1ab0b4fa0986036a/onnx/v1_0/decoder.onnx",
+          "file": "kanaria-v1.0-decoder.onnx",
+          "size": 11796276,
+          "sha256": "c707b1ec5a984187731492ffe7fdcf71d07c3100d00994df95407dd0814b456b"
+        },
+        {
+          "role": "joiner",
+          "url": "https://huggingface.co/Parakeet-Inc/kanaria/resolve/3aa46a13011f357e7acb029e1ab0b4fa0986036a/onnx/v1_0/joiner.onnx",
+          "file": "kanaria-v1.0-joiner.onnx",
+          "size": 10748942,
+          "sha256": "d5adbd7cc44de800307c89b55dfc3f6aa7888b071c553e367618c563d5f9071e"
+        },
+        {
+          "role": "tokens",
+          "url": "https://huggingface.co/Parakeet-Inc/kanaria/resolve/3aa46a13011f357e7acb029e1ab0b4fa0986036a/onnx/v1_0/tokens.txt",
+          "file": "kanaria-v1.0-tokens.txt",
+          "size": 45861,
+          "sha256": "591d1ef10411dda0bda1d01c3d7f17d3e6b9bdf4127b617186fae724fd1ba254"
+        }
+      ],
+      "langs": ["ja"],
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      }
+    },
+    {
+      "id": "haas-ja-v1.5-int8",
+      "kind": "asr",
+      "label": "Haas-ja v1.5 (int8)",
+      "url": "https://huggingface.co/sakurasui/Haas-ja-v1.5-sherpa-onnx-int8/resolve/a37a9abef13de1d96eaf3723f791f4c03701cb9c/encoder.int8.onnx",
+      "file": "haas-ja-v1.5-encoder.int8.onnx",
+      "size": 879748302,
+      "sha256": "11a61a5faa17362deddd874aeb1c14a5500ef6674d2d195c27f3d8100e420269",
+      "default_for": [],
+      "engine": {
+        "type": "sherpa",
+        "model_type": "nemo_transducer"
+      },
+      "extra": [
+        {
+          "role": "decoder",
+          "url": "https://huggingface.co/sakurasui/Haas-ja-v1.5-sherpa-onnx-int8/resolve/a37a9abef13de1d96eaf3723f791f4c03701cb9c/decoder.onnx",
+          "file": "haas-ja-v1.5-decoder.onnx",
+          "size": 15793936,
+          "sha256": "b0a2ea6c122a44ba4ebaf8eda5f166c7de3598dc81668df8f232c198fa85d717"
+        },
+        {
+          "role": "joiner",
+          "url": "https://huggingface.co/sakurasui/Haas-ja-v1.5-sherpa-onnx-int8/resolve/a37a9abef13de1d96eaf3723f791f4c03701cb9c/joiner.onnx",
+          "file": "haas-ja-v1.5-joiner.onnx",
+          "size": 12158641,
+          "sha256": "2ca1343a85c5d4873fc20ce92f3a6bdfcf881ff2474916a2109f3267b532183b"
+        },
+        {
+          "role": "tokens",
+          "url": "https://huggingface.co/sakurasui/Haas-ja-v1.5-sherpa-onnx-int8/resolve/a37a9abef13de1d96eaf3723f791f4c03701cb9c/tokens.txt",
+          "file": "haas-ja-v1.5-tokens.txt",
+          "size": 28704,
+          "sha256": "ec78b13c5d9f156cf0d5fdbd6b5aec5785680f319c92630c11d5d11b14b83a84"
+        }
+      ],
+      "langs": ["ja"],
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      }
+    },
+    {
+      "id": "parakeet-ultra-int8",
+      "kind": "asr",
+      "label": "Parakeet Ultra (int8)",
+      "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8/resolve/4b0343cafa24552cee726dedd0c36d7aaf97d87d/encoder.int8.onnx",
+      "file": "parakeet-ultra-encoder.int8.onnx",
+      "size": 653312951,
+      "sha256": "11c856ea0e80397aeff33bdb14ff80e7adf67d331da1797626a9c57b16aa1250",
+      "default_for": [],
+      "engine": {
+        "type": "sherpa",
+        "model_type": "nemo_transducer"
+      },
+      "extra": [
+        {
+          "role": "decoder",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8/resolve/4b0343cafa24552cee726dedd0c36d7aaf97d87d/decoder.int8.onnx",
+          "file": "parakeet-ultra-decoder.int8.onnx",
+          "size": 11845274,
+          "sha256": "1fab98fe6c12aded87d2da66272cc9e148d0a0044ce3850a12fe56302ec4a922"
+        },
+        {
+          "role": "joiner",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8/resolve/4b0343cafa24552cee726dedd0c36d7aaf97d87d/joiner.int8.onnx",
+          "file": "parakeet-ultra-joiner.int8.onnx",
+          "size": 6355277,
+          "sha256": "8a71aaccfdba3d451775507a889afd2257d2e754463fd81095a8c8f290f924c2"
+        },
+        {
+          "role": "tokens",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8/resolve/4b0343cafa24552cee726dedd0c36d7aaf97d87d/tokens.txt",
+          "file": "parakeet-ultra-tokens.txt",
+          "size": 93939,
+          "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
+        }
+      ],
+      "langs": ["en", "es", "fr", "de", "it", "pt", "ru", "nl", "pl"],
+      "license": {
+        "name": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    },
+    {
       "id": "plamo-3-translate-31b-q4_k_m",
       "kind": "translator",
       "label": "PLaMo 3 Translate 31B (Q4_K_M)",
@@ -66,7 +236,8 @@
       "file": "plamo-3-translate-31b-Q4_K_M.gguf",
       "size": 19526590304,
       "sha256": "ae935e91092f67df6254388c510cb89870353055912e452bb9e4923fd4f41071",
-      "default_for": []
+      "default_for": [],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
     },
     {
       "id": "plamo-3-translate-8b-q4_k_m",
@@ -78,7 +249,8 @@
       "sha256": "47a04e86a67bcc352fa186f01159060aae594b73993e1d49dbfc0ef0081d01ad",
       "default_for": [
         "high"
-      ]
+      ],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
     },
     {
       "id": "plamo-3-translate-8b-q3_k_m",
@@ -88,7 +260,8 @@
       "file": "plamo-3-translate-8b-Q3_K_M.gguf",
       "size": 4310214368,
       "sha256": "b52b510f7bf1d49bff10cc9024518bfd88b78f0bb38d63956f5e7784f573d97b",
-      "default_for": []
+      "default_for": [],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
     },
     {
       "id": "plamo-3-translate-2b-q4_k_m",
@@ -101,7 +274,8 @@
       "default_for": [
         "mid",
         "low"
-      ]
+      ],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
     },
     {
       "id": "plamo-3-translate-0.8b-q4_k_m",
@@ -113,7 +287,49 @@
       "sha256": "923b2f28a9856de1b8b3b610a7e59ded0b14d007466fd5dd526e6a9ecaadafdd",
       "default_for": [
         "cpu"
-      ]
+      ],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
+    },
+    {
+      "id": "lfm2-350m-enjp-mt-q8_0",
+      "kind": "translator",
+      "label": "LFM2 350M ENJP-MT (Q8_0)",
+      "url": "https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT-GGUF/resolve/889c88c3d3681b4f342ae210a1d2a1369aba0e10/LFM2-350M-ENJP-MT-Q8_0.gguf",
+      "file": "LFM2-350M-ENJP-MT-Q8_0.gguf",
+      "size": 379215648,
+      "sha256": "261dbe17e21116329b7d131865f4300e3ddfef584999c8bd90ec7e3d199cba7a",
+      "default_for": [],
+      "engine": {
+        "type": "chat",
+        "system": "Translate to {target}.",
+        "user": "{text}"
+      },
+      "langs": [
+        "en",
+        "ja"
+      ],
+      "license": {
+        "name": "LFM Open License v1.0",
+        "url": "https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT-GGUF/blob/889c88c3d3681b4f342ae210a1d2a1369aba0e10/LICENSE"
+      }
+    },
+    {
+      "id": "hy-mt3-7b-q4_k_m",
+      "kind": "translator",
+      "label": "Hy-MT3 7B (Q4_K_M)",
+      "url": "https://huggingface.co/tencent/Hy-MT3-7B-GGUF/resolve/4447cb3fa166b0a9b7219fe942a7fa979ac46423/Hy-MT3-7B-Q4_K_M.gguf",
+      "file": "Hy-MT3-7B-Q4_K_M.gguf",
+      "size": 5145531232,
+      "sha256": "e08a5098918c6615e1a84fbe714637237bfdc832e17761bdde4bb65878eb17c9",
+      "default_for": [],
+      "engine": {
+        "type": "chat",
+        "user": "Translate the following text into {target}. Note that you should only output the translated result without any additional explanation:\n\n{text}"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      }
     },
     {
       "id": "silero-vad-v6.2.0",

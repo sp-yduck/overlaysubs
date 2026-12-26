@@ -49,13 +49,14 @@ import { InlineSelect, Segmented } from "@/components/controls"
 import { useStore } from "@/app/store"
 import { invoke } from "@/lib/bridge"
 import { fill } from "@/lib/format"
-import { formatBytes, modelById, setupState } from "@/lib/setup"
+import { formatBytes, modelById, modelBytes, setupState } from "@/lib/setup"
 import { cn } from "@/lib/utils"
 import type { Backend, ModelDef } from "@/lib/types"
 
 type ServiceKind = "asr" | "translator"
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1"
+const DEFAULT_MODEL = { asr: "gpt-transcribe", translator: "gpt-6-luna" }
 
 function shortHost(url: string): string {
   try {
@@ -78,7 +79,10 @@ export function ModelsPage() {
   const s = snapshot.settings
   const { selected, missing, ready } = setupState(snapshot)
   const hw = snapshot.hardware
-  const totalMissing = missing.reduce((sum, id) => sum + (modelById(snapshot, id)?.size ?? 0), 0)
+  const totalMissing = missing.reduce((sum, id) => {
+    const m = modelById(snapshot, id)
+    return sum + (m ? modelBytes(m) : 0)
+  }, 0)
   const downloading = busy.has("download")
 
   const asrCloud = s.asr_backend === "cloud"
@@ -410,7 +414,7 @@ function PipelineServiceRow({
       ? (s.asr_api_base_url ?? DEFAULT_BASE_URL)
       : (s.translator_api_base_url ?? DEFAULT_BASE_URL)
   const cloudModel =
-    kind === "asr" ? (s.asr_api_model ?? "whisper-1") : (s.translator_api_model ?? "gpt-4o-mini")
+    (kind === "asr" ? s.asr_api_model : s.translator_api_model) ?? DEFAULT_MODEL[kind]
   const apiConfigured = kind === "asr" ? !!snapshot.asr_api_configured : !!snapshot.translator_api_configured
 
   const isCloud = backend === "cloud"
@@ -421,7 +425,7 @@ function PipelineServiceRow({
       ? `${cloudModel} · ${shortHost(baseUrl)}`
       : t("cloud_key_placeholder")
     : current
-      ? `${current.label} · ${formatBytes(current.size)}`
+      ? `${current.label} · ${formatBytes(modelBytes(current))}`
       : t("step_locked")
 
   return (
@@ -621,16 +625,17 @@ function VadRow({ expanded, onToggleExpand }: { expanded: boolean; onToggleExpan
 }
 
 function StatusPill({ ready, label }: { ready: boolean; label: string }) {
+  // text-current on the icon: a select greys every icon that names no colour of its own.
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] leading-none font-medium",
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 align-middle text-[11.5px] leading-none font-medium",
         ready
           ? "bg-success/12 text-success dark:bg-success/18 dark:brightness-125"
           : "bg-warning/12 text-warning dark:bg-warning/18 dark:brightness-125",
       )}
     >
-      {ready ? <Check className="size-3" strokeWidth={2.75} /> : <span className="size-1.5 rounded-full bg-current" />}
+      {ready ? <Check className="size-3 text-current" strokeWidth={2.75} /> : <span className="size-1.5 rounded-full bg-current" />}
       {label}
     </span>
   )
@@ -659,6 +664,8 @@ function LocalModelPanel({
 
   const models = snapshot.registry.models.filter((m) => m.kind === kind)
   const have = snapshot.downloaded.includes(current.id)
+  // sherpa-onnx speech recognition runs on the CPU, like the VAD.
+  const cpuOnly = current.engine?.type === "sherpa"
   const deviceOptions = [
     { value: "auto", label: t("run_auto") },
     ...(snapshot.gpu_build ? [{ value: "gpu", label: t("run_gpu") }] : []),
@@ -676,7 +683,12 @@ function LocalModelPanel({
             onChange={(id) => void commit((d) => (d.selection![kind] = id))}
             options={models.map((m) => ({
               value: m.id,
-              label: `${m.label} · ${formatBytes(m.size)}${snapshot.downloaded.includes(m.id) ? " ✓" : ""}`,
+              label: (
+                <>
+                  {m.label} · {formatBytes(modelBytes(m))}{" "}
+                  {snapshot.downloaded.includes(m.id) && <StatusPill ready label={t("model_ready")} />}
+                </>
+              ),
             }))}
             className="h-9 w-full max-w-none bg-card"
           />
@@ -685,13 +697,19 @@ function LocalModelPanel({
         <div className="flex flex-wrap items-end gap-2">
           <div className="space-y-1.5">
             <span className="block text-[12px] font-medium text-muted-foreground">{t("run_on")}</span>
-            <InlineSelect
-              ariaLabel={t("run_on")}
-              value={snapshot.settings[deviceKey]}
-              onChange={(v) => void commit((d) => (d[deviceKey] = v as typeof d.asr_device))}
-              options={deviceOptions}
-              className="h-9 min-w-[6.75rem] bg-card"
-            />
+            {cpuOnly ? (
+              <Badge variant="outline" className="h-9 px-3 font-normal text-muted-foreground">
+                CPU
+              </Badge>
+            ) : (
+              <InlineSelect
+                ariaLabel={t("run_on")}
+                value={snapshot.settings[deviceKey]}
+                onChange={(v) => void commit((d) => (d[deviceKey] = v as typeof d.asr_device))}
+                options={deviceOptions}
+                className="h-9 min-w-[6.75rem] bg-card"
+              />
+            )}
           </div>
           {have ? (
             <Button
@@ -762,8 +780,7 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
   const savedBaseUrl =
     kind === "asr" ? (s.asr_api_base_url ?? DEFAULT_BASE_URL) : (s.translator_api_base_url ?? DEFAULT_BASE_URL)
   const savedModel =
-    kind === "asr" ? (s.asr_api_model ?? "whisper-1") : (s.translator_api_model ?? "gpt-4o-mini")
-  const configured = kind === "asr" ? !!snapshot.asr_api_configured : !!snapshot.translator_api_configured
+    (kind === "asr" ? s.asr_api_model : s.translator_api_model) ?? DEFAULT_MODEL[kind]
 
   const [baseDraft, setBaseDraft] = React.useState(savedBaseUrl)
   const [modelDraft, setModelDraft] = React.useState(savedModel)
@@ -777,6 +794,10 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
     setModelDraft(savedModel)
   }, [savedBaseUrl, savedModel])
 
+  // The saved key is only ever sent to the server it was saved for; another one needs its own key.
+  const configured =
+    (kind === "asr" ? !!snapshot.asr_api_configured : !!snapshot.translator_api_configured) &&
+    shortHost(baseDraft.trim()) === shortHost(savedBaseUrl)
   const dirty =
     baseDraft.trim() !== savedBaseUrl.trim() ||
     modelDraft.trim() !== savedModel.trim() ||
@@ -798,7 +819,7 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
       let storedKey = false
       try {
         if (key.trim()) {
-          await invoke("store_cloud_api_key", { kind, apiKey: key.trim() })
+          await invoke("store_cloud_api_key", { kind, baseUrl: baseDraft.trim(), apiKey: key.trim() })
           storedKey = true
         }
       } catch (e) {
@@ -819,6 +840,8 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
         if (storedKey) await refresh()
         return
       }
+      // Left in the field, the saved key would go to whatever server is entered next.
+      setKey("")
       await refresh()
       setStatus({ tone: "ok", text: t("cloud_config_saved") })
       toast(t("cloud_config_saved"))
@@ -847,7 +870,7 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
   const removeKey = () => {
     setStatus(null)
     void run(`key-remove:${kind}`, async () => {
-      await invoke("store_cloud_api_key", { kind, apiKey: null })
+      await invoke("store_cloud_api_key", { kind, baseUrl: savedBaseUrl, apiKey: null })
       setKey("")
       await refresh()
       toast(t("cloud_key_removed"))
@@ -877,7 +900,10 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
     <div className="space-y-4">
       <p className="flex items-start gap-2 text-[12px] leading-relaxed text-muted-foreground">
         <Cloud className="mt-0.5 size-3.5 shrink-0" />
-        <span>{t("cloud_compat_note")}</span>
+        <span>
+          {t("cloud_compat_note")}
+          {kind === "asr" && <> {t("cloud_asr_note")}</>}
+        </span>
       </p>
 
       <div className="space-y-3.5">
@@ -964,7 +990,7 @@ function CloudConfigPanel({ kind }: { kind: ServiceKind }) {
                   setModelDraft(e.target.value)
                   setStatus(null)
                 }}
-                placeholder={kind === "asr" ? "whisper-1" : "gpt-4o-mini"}
+                placeholder={DEFAULT_MODEL[kind]}
                 spellCheck={false}
               />
               {models.length > 0 && (

@@ -107,7 +107,7 @@ You can also `cargo install tauri-cli --version "^2" --locked` and use `cargo ta
 | Path | Contents |
 |---|---|
 | `crates/core/` | Engine-independent logic: tier selection (`tier.rs`), model definitions (`registry.rs`), PFML3 prompts (`pfml.rs`), utterance segmentation (`endpoint.rs`), sessions (`session.rs`), SRT/TXT export (`export.rs`) |
-| `src-tauri/src/` | The Tauri app: `main.rs` (settings, commands, tray, hotkeys), `capture.rs` (WASAPI loopback / microphone), `engine.rs` (whisper.cpp / llama.cpp adapters), `download.rs` (resumable downloads with SHA-256 verification), `hw.rs` (hardware detection) |
+| `src-tauri/src/` | The Tauri app: `main.rs` (settings, commands, tray, hotkeys), `capture.rs` (WASAPI loopback / microphone), `engine.rs` (whisper.cpp / llama.cpp adapters), `cloud_api.rs` (OpenAI-compatible cloud APIs and their keys), `download.rs` (resumable downloads with SHA-256 verification), `hw.rs` (hardware detection) |
 | `src-tauri/capabilities/` | Tauri permissions. Update this when you use a new API. |
 | `ui/` | Settings window (React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui, built by Vite) and the overlay page (`ui/public`, plain ES modules). Shared strings live in `ui/shared/i18n.js`; `ui/dev/mock-tauri.js` simulates the Tauri bridge for `npm run dev`. |
 | `models.json` | Model definitions (URL, size, SHA-256, tier). |
@@ -123,6 +123,8 @@ You can also `cargo install tauri-cli --version "^2" --locked` and use `cargo ta
 - Make `size` and `sha256` match the actual files. Downloads delete the partial file when hash verification fails.
 - Every tier needs a default ASR and translation model (VAD is shared by all tiers). `Registry::parse` validates this at startup.
 - If you change a size, also update the download-size tables in `docs/index.html` and `docs/ja/index.html` (for users) and the tier table in the READMEs.
+- A translation model other than PLaMo needs `"engine": {"type": "chat", "system": "...", "user": "..."}`: llama.cpp formats these messages with the GGUF's chat template, `{target}` becomes the target language's English name and `{text}` the sentence (the user message must contain it). Also give `langs` (the languages it handles; the Translate page offers only these) and `license` (shown on the About page). Add only a model whose chat template llama.cpp recognizes (the app refuses others at load) and that does not write out its reasoning, which would end up in the captions.
+- A speech recognition model other than Whisper can run on sherpa-onnx (a `sherpa` build; the release builds' `diarize` includes it): `"engine": {"type": "sherpa", "model_type": "transducer"}` (or `"nemo_transducer"`), with the encoder as the model's own file and the decoder, joiner and tokens in `extra`, each `{"role": "decoder" | "joiner" | "tokens", "url", "file", "size", "sha256"}` pinned like the model itself. Every model's files share one folder, so start each file name with the model's id (`Registry::parse` refuses a name two models share). Also give `langs` and `license` as above. It runs on the CPU and takes no prompt, so the glossary reaches only the translation.
 
 ## UI and language
 

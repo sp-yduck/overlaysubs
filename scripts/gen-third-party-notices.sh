@@ -607,7 +607,8 @@ SECTION1
   printf 'Upstream: <https://github.com/k2-fsa/sherpa-onnx>\n\n'
   printf 'Bundled files: `sherpa-onnx-c-api.dll` and `sherpa-onnx-cxx-api.dll`\n'
   printf '(Windows), `libsherpa-onnx-c-api.dylib` (macOS). Used for speaker colors\n'
-  printf '(speaker embeddings).\n\n'
+  printf '(speaker embeddings) and to run the speech recognition models ReazonSpeech,\n'
+  printf 'Kanaria, Haas-ja and Parakeet Ultra.\n\n'
   printf 'Copyright: Xiaomi Corporation and the sherpa-onnx contributors\n\n'
   printf 'License text: Apache License 2.0, reproduced in [§4](#4-license-texts).\n\n'
 
@@ -658,7 +659,11 @@ SHA-256 values declared in [`models.json`](https://github.com/sp-yduck/overlaysu
 that covers the Whisper and Silero VAD assets is reproduced in [§4
 ("MIT")](#4-license-texts); the PLaMo assets are governed by the PLaMo
 Community License (revised November 9, 2026) linked in the header of this
-document. The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
+document, and the LFM2 asset, downloaded only if you choose that translation
+model, by the LFM Open License v1.0 linked in its row. The ReazonSpeech, Kanaria,
+Haas-ja and Hy-MT3 assets are Apache-2.0, whose text is reproduced in
+[§4](#4-license-texts), and the Parakeet Ultra assets CC-BY-4.0, linked in their
+rows; each is downloaded only if you choose that model. The speaker models are bundled instead; see [§1.6](#16-3d-speaker-campp-speaker-model--apache-20)
 and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 
 | Model file | Repository | Pinned revision | License |
@@ -666,15 +671,23 @@ and [§1.7](#17-pyannote-segmentation-30-speaker-model--mit).
 SECTION2
   jq -r '.models[]
     | select(.kind != "speaker" and .kind != "segmentation")
-    | (.url | (capture("^https://huggingface\\.co/(?<repo>[^/]+/[^/]+)/resolve/(?<rev>[0-9a-f]{40})/(?<file>[^/]+)$")
+    | ., .extra[]?
+    | .file as $file
+    | (.url | (capture("^https://huggingface\\.co/(?<repo>[^/]+/[^/]+)/resolve/(?<rev>[0-9a-f]{40})/(?<file>.+)$")
                // (capture("^https://github\\.com/(?<repo>[^/]+/[^/]+)/releases/download/(?<tag>[^/]+)/(?<file>[^/]+)$")
                    | .rev = "release " + .tag + ", SHA-256 in models.json")))
-    | [ .file, .repo, .rev ] | @tsv' "$models_json" > "$tmp/models.tsv"
+    | [ $file, .repo, .rev ] | @tsv' "$models_json" > "$tmp/models.tsv"
   while IFS=$'\t' read -r file repo rev; do
     case "$repo" in
       ggerganov/whisper.cpp) license='MIT (OpenAI Whisper weights, GGML conversion)' ;;
       ggml-org/whisper-vad) license='MIT (Silero VAD)' ;;
       pfnet/plamo-3-translate-*) license='PLaMo Community License, revised 2026-11-09 (not open source; see <https://plamo.preferredai.jp/info/plamo-community-license-en>)' ;;
+      LiquidAI/LFM2-*) license="LFM Open License v1.0, by Liquid AI (not open source: commercial use by an organization with annual revenue of US\$10M or more is not licensed; see <https://huggingface.co/$repo/blob/$rev/LICENSE>)" ;;
+      reazon-research/*) license='Apache-2.0 (ReazonSpeech k2 v2, by Reazon Research)' ;;
+      Parakeet-Inc/kanaria) license='Apache-2.0 (Kanaria v1.0, by Parakeet Inc.)' ;;
+      sakurasui/Haas-ja-*) license='Apache-2.0 (Haas-ja v1.5, by Third Intelligence; unofficial ONNX conversion)' ;;
+      csukuangfj/*-parakeet-*-ultra-*) license='CC-BY-4.0, <https://creativecommons.org/licenses/by/4.0/> (Parakeet Ultra, by Moondream; ONNX conversion)' ;;
+      tencent/Hy-MT3-*) license='Apache-2.0 (Hy-MT3, by Tencent)' ;;
       *) license='see model card' ;;
     esac
     printf '| %s | `%s` | `%s` | %s |\n' "$file" "$repo" "$rev" "$license"
@@ -689,7 +702,27 @@ SECTION2
   printf '  November 9, 2026), provided by Preferred Networks, Inc. Personal and\n'
   printf '  academic use are free; commercial use requires prior registration with\n'
   printf '  PFN. See\n'
-  printf '  <https://plamo.preferredai.jp/info/plamo-community-license-en>.\n\n'
+  printf '  <https://plamo.preferredai.jp/info/plamo-community-license-en>.\n'
+  printf -- '- ReazonSpeech k2 v2 model weights: Apache-2.0, published by Reazon\n'
+  printf '  Research (trained on the ReazonSpeech v2.0 corpus). Model card:\n'
+  printf '  <https://huggingface.co/reazon-research/reazonspeech-k2-v2>.\n'
+  printf -- '- Kanaria v1.0 model weights: Apache-2.0, published by Parakeet Inc.\n'
+  printf '  Fine-tuned from ReazonSpeech k2 v2 (Reazon Human Interaction Lab,\n'
+  printf '  Apache-2.0); part of the encoder was initialized from ModernBERT-Ja-70M\n'
+  printf '  (Copyright (c) 2025 SB Intuitions, MIT). Model card:\n'
+  printf '  <https://huggingface.co/Parakeet-Inc/kanaria>.\n'
+  printf -- '- Haas-ja v1.5 model weights: Apache-2.0, by Third Intelligence\n'
+  printf '  (<https://huggingface.co/third-intelligence/Haas-ja-v1.5>). The files are an\n'
+  printf '  unofficial conversion to ONNX with an int8 encoder, not endorsed by Third\n'
+  printf '  Intelligence: <https://huggingface.co/sakurasui/Haas-ja-v1.5-sherpa-onnx-int8>.\n'
+  printf -- '- Parakeet Ultra model weights: CC-BY-4.0, by Moondream\n'
+  printf '  (<https://huggingface.co/moondream/parakeet-ultra>), post-trained from NVIDIA\n'
+  printf '  parakeet-tdt-0.6b-v3 (<https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3>).\n'
+  printf '  The files are an int8 conversion to ONNX:\n'
+  printf '  <https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8>.\n'
+  printf -- '- Hy-MT3 7B model weights: Apache-2.0, Copyright (C) 2026 Tencent. Model card:\n'
+  printf '  <https://huggingface.co/tencent/Hy-MT3-7B-GGUF>.\n\n'
+  printf 'The app downloads the files as published; it does not modify them.\n\n'
 
   # --- §3 Rust dependency inventory ----------------------------------------
   printf '## 3. Rust dependency inventory\n\n'

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OverlaySubs — PC の音声をリアルタイムで翻訳する字幕オーバーレイ</title>
-<meta name="description" content="OverlaySubs は、PC で再生される音声をリアルタイムで文字起こし・翻訳し、字幕としてオーバーレイ表示するデスクトップアプリです。ローカル処理が既定で、文字起こしと翻訳には OpenAI 互換クラウド API も個別に選べます。">
+<meta name="description" content="OverlaySubs は、PC で再生される音声をリアルタイムで文字起こし・翻訳し、字幕としてオーバーレイ表示する無料のデスクトップアプリです。ローカル処理が既定で、文字起こしと翻訳には OpenAI 互換クラウド API も個別に選べます。Windows 10/11 (x64) と macOS 13+ (Apple Silicon) に対応。GitHub アカウントは不要です。">
 <meta name="color-scheme" content="light">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:url" content="https://sp-yduck.github.io/overlaysubs/ja/">
 <meta property="og:title" content="OverlaySubs — PC の音声をリアルタイムで翻訳する字幕オーバーレイ">
-<meta property="og:description" content="PC で再生される音声をリアルタイムで文字起こし・翻訳し、字幕として表示するデスクトップアプリです。ローカル処理が既定で、文字起こしと翻訳には OpenAI 互換クラウド API も個別に選べます。">
+<meta property="og:description" content="PC で再生される音声をリアルタイムで文字起こし・翻訳し、字幕として表示する無料のデスクトップアプリです。ローカル処理が既定で、文字起こしと翻訳には OpenAI 互換クラウド API も個別に選べます。">
 <meta property="og:image" content="https://sp-yduck.github.io/overlaysubs/images/overlay.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sp-yduck.github.io/overlaysubs/ja/">
@@ -59,11 +59,11 @@
       <div>
         <p class="lead">
           OverlaySubs（オーバーレイサブス）は、PC で再生されるあらゆる音声をリアルタイムで文字起こし・翻訳し、
-          最前面のオーバーレイに字幕として表示するデスクトップアプリです。ローカル処理が既定で、文字起こしと翻訳には OpenAI 互換クラウド API も個別に選べます。
+          最前面のオーバーレイに字幕として表示する無料のデスクトップアプリです。ローカル処理が既定で、文字起こしと翻訳には OpenAI 互換クラウド API も個別に選べます。
         </p>
         <ul class="facts">
-          <li>ローカル処理が既定</li>
-          <li>処理ごとにクラウド API を選択可能</li>
+          <li>API キー不要・無料</li>
+          <li>端末内で処理（クラウド API も選択可）</li>
           <li>テレメトリなし</li>
           <li>Windows 10/11 (x64)</li>
           <li>macOS 13+ (Apple Silicon)</li>
@@ -236,7 +236,7 @@
           <h3>設定できること</h3>
           <ul class="settings">
             <li><strong>音声入力</strong>: システム音声 / アプリの音声（選んだアプリだけ） / マイクと、使用するデバイス。音声入力を変更したときは、翻訳を停止してから再開すると反映されます</li>
-            <li><strong>言語</strong>: 話されている言語（自動判定または固定）、訳す言語、「すでにその言語のとき」の言語。翻訳中に変更すると、次の発話から反映されます</li>
+            <li><strong>言語</strong>: 話されている言語（自動判定または固定）、訳す言語、「すでにその言語のとき」の言語。選べるのは、選択中のモデルが対応する言語です（PLaMo 3 Translate はポルトガル語に対応していません）。翻訳中に変更すると、次の発話から反映されます</li>
             <li><strong>翻訳の調整</strong>: 日本語の文体（敬体 / 常体）、用語集（1行に「原語=訳語」）、話題（翻訳のヒント）、直前の発話を文脈として使う。翻訳中に変更すると、次の発話から反映されます</li>
             <li><strong>話者ごとの色分け</strong>（任意。翻訳の調整の中）: 話者ごとに字幕の色を変え、文の途中で別の人が話し始めたらそこで字幕を区切ります。小さなモデル2つ（約34MB）はアプリに同梱しています。オンにするとメモリ使用量が約100MB増えます。次に翻訳を開始したときから反映されます</li>
             <li><strong>字幕の表示</strong>: 原文も表示、オーバーレイと字幕背景の色・不透明度、訳文のフォント・文字サイズ・色・太さ・行間、原文の文字サイズ・色、字幕の文字の揃え・縦位置・表示行数、字幕の更新が止まってから消えるまでの時間。行がオーバーレイに収まらないときは、右端のスクロールバーかマウスホイールでスクロールできます（ホイールは半行ずつ。クリック透過がオフのとき）。字幕の更新が続いている間は、表示行数で押し出されるまで遡れます。翻訳を停止中にこの画面を開くと、オーバーレイを表示してサンプル字幕を出し、変更をその場で確認できます</li>
@@ -246,7 +246,7 @@
             <li><strong>履歴</strong>: 最近の字幕をテキスト / SRT で保存</li>
             <li><strong>表示言語</strong>: 日本語 / English / 中文（繁體字・簡体字）</li>
             <li><strong>テーマ</strong>: システムに合わせる（既定）/ ライト / ダーク。表示言語の横のボタンで切り替えます</li>
-            <li><strong>モデルの準備</strong>: 使用する Whisper / PLaMo / VAD モデルと、Whisper / PLaMo それぞれの「実行先」（自動 / GPU / CPU。各モデルの横で選択）。VAD は常に CPU で動作します</li>
+            <li><strong>モデルの準備</strong>: 使用する Whisper / PLaMo / VAD モデルと、Whisper / PLaMo それぞれの「実行先」（自動 / GPU / CPU。各モデルの横で選択）。VAD は常に CPU で動作します。Whisper の代わりに、日本語だけを認識する ReazonSpeech k2 v2・Kanaria v1.0・Haas-ja v1.5 や、英語などヨーロッパの言語を認識する Parakeet Ultra も選べます（いずれも CPU で動作します）。PLaMo の代わりに、英語と日本語の間だけを訳す LFM2-350M-ENJP-MT や、Hy-MT3 7B も選べます</li>
             <li><strong>モデルの保存先</strong>: 「モデルの準備」の下の「保存先」</li>
           </ul>
           <figure>
@@ -263,8 +263,8 @@
         <div class="block">
           <p>
             ローカルモードでは音声・文字起こし・翻訳データは端末内にとどまります。クラウド文字起こしでは音声を、クラウド翻訳では認識した文章と翻訳の文脈を設定した API に送信します。テレメトリはありません。
-            通信はモデルのダウンロード、起動時（と「更新を確認」を押したとき）に新しいリリースがあるかを確認する GitHub API への匿名のリクエスト 1 回、そして（オフにしていなければ）そのリリースのインストーラーの GitHub からのダウンロードだけです（いずれもアカウント・トークン・個人データは送信しません。失敗しても何も起きません）。
-            モデルをダウンロードした後はオフラインでも動作します。
+            このほかの通信はモデルのダウンロード、起動時（と「更新を確認」を押したとき）に新しいリリースがあるかを確認する GitHub API への匿名のリクエスト 1 回、そして（オフにしていなければ）そのリリースのインストーラーの GitHub からのダウンロードだけです（いずれもアカウント・トークン・個人データは送信しません。失敗しても何も起きません）。
+            ローカルモードは、モデルをダウンロードした後はオフラインでも動作します。
           </p>
         </div>
       </div>
@@ -340,7 +340,7 @@
           <p>
             初回セットアップで、PC の性能に合わせたモデルを Hugging Face から自動でダウンロードします。
             <strong>Hugging Face のアカウントもトークンも不要です。</strong> 中断しても続きから再開でき、SHA-256 で検証されます。
-            モデルをダウンロードした後はオフラインでも動作します。
+            ローカルモードは、モデルをダウンロードした後はオフラインでも動作します。
           </p>
           <div class="table-scroll">
             <table>
@@ -395,7 +395,7 @@
             <p><strong>MIT ライセンス</strong>です。全文は <a href="https://github.com/sp-yduck/overlaysubs/blob/main/LICENSE">LICENSE</a> にあります。</p>
             <p>同梱している whisper.cpp / llama.cpp / ggml（MIT）、Windows 版の Vulkan ローダー（Apache-2.0）、設定画面の JavaScript ライブラリ（React、Radix UI など）などのサードパーティライセンスは
               <a href="https://github.com/sp-yduck/overlaysubs/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> にまとめています。
-              Whisper モデル（MIT）と Silero VAD（MIT）は、それぞれのライセンスに従います。</p>
+              Whisper モデル（MIT）と Silero VAD（MIT）は、それぞれのライセンスに従います。ほかのモデルを選んだ場合も、それぞれのライセンスに従います。ReazonSpeech k2 v2・Kanaria v1.0・Haas-ja v1.5・Hy-MT3 7B は Apache-2.0、Moondream の Parakeet Ultra は CC-BY-4.0、LFM2-350M-ENJP-MT は LFM Open License v1.0 です（選んだモデルのライセンスへのリンクは「情報」画面にあります）。</p>
           </div>
           <div>
             <h3>利用規約</h3>

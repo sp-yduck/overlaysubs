@@ -1,4 +1,4 @@
-OverlaySubs Terms of Use (version 4)
+OverlaySubs Terms of Use (version 6)
 
 1. These Terms
 You must accept these Terms to use OverlaySubs (the "App"). If you do not accept, you may not use the App.
@@ -15,14 +15,20 @@ The App's source code is provided under the MIT License. The App is provided "as
 3.5 Under the license, publishing translated subtitles does not require attribution. For books, papers and similar long-form publications, state that PLaMo was used for translation. If you distribute subtitle data (for example as a dataset), state that the license applies to any model trained on it.
 
 4. Other models
-Whisper (OpenAI, MIT License) for speech recognition and Silero VAD (MIT License) for voice activity detection are subject to their own licenses.
+4.1 Whisper (OpenAI, MIT License) for speech recognition and Silero VAD (MIT License) for voice activity detection are subject to their own licenses.
+4.2 You can also choose other translation and speech recognition models in the App. Each of them is governed by its own license, whose name and link the App shows on the About screen while the model is selected.
+4.3 If you use a model under 4.2, you must review and comply with its license.
+4.4 You can also choose a cloud API that you have an account with for speech recognition or translation. Its terms and charges are a matter between you and its provider.
 
 5. Subtitles and translations
 5.1 Subtitles are machine transcription and translation and may contain errors. Check them yourself where accuracy matters.
 5.2 If you publish or distribute subtitles, respect the copyright of the source content and the platform's terms.
 
 6. Privacy
-Audio, transcripts and translations are processed only on your device and are never sent out. There is no telemetry. The only network access is model downloads (Hugging Face) and one anonymous request to the GitHub API at startup to check for a newer release (it sends no account, token, or personal data; if it fails, nothing happens).
+6.1 By default, audio, transcripts and translations are processed only on your device and are never sent out. There is no telemetry.
+6.2 Only if you choose a cloud API for speech recognition or translation, the App sends the data that step needs to the server you set: for speech recognition, the audio, your glossary and the previous subtitle; for translation, the recognized text, the previous subtitles with their translations, the topic and your glossary. How that server handles the data is set by its provider.
+6.3 The App keeps an API key in the operating system's credential store and sends it only to the server it was saved for.
+6.4 The only other network access is model downloads (Hugging Face), anonymous requests to the GitHub API to check for a newer release and, unless you turn it off, the download of that release's installer from GitHub (none of these send an account, token, or personal data; if they fail, nothing happens).
 
 7. Disclaimer
 The developers are not liable for any damage arising from use of the App.
