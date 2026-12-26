@@ -444,7 +444,7 @@
         </details>
         <details>
           <summary>I can't capture system audio on macOS.</summary>
-          <p>macOS 13+ can capture system audio with ScreenCaptureKit. First open System Settings → Privacy &amp; Security → "Screen &amp; System Audio Recording" (macOS 15+) or "Screen Recording" (macOS 13–14), turn on OverlaySubs, and restart the app. If it is already on but capture still fails, check that you restarted the app and that macOS didn't prompt you from another screen. If you denied the permission or it is unavailable, the app shows a notification saying so. No virtual audio device such as BlackHole is needed.</p>
+          <p>macOS 13+ can capture system audio with ScreenCaptureKit. First open System Settings → Privacy &amp; Security → "Screen &amp; System Audio Recording" (macOS 15+) or "Screen Recording" (macOS 13–14), turn on OverlaySubs, and restart the app. If it is already on but capture still fails, check that you restarted the app and that macOS didn't prompt you from another screen. If capture stops working after an update while the switch is still on, macOS is treating the updated app as a different app (the builds are ad-hoc signed): select OverlaySubs in that list, remove it with the “−” button, relaunch OverlaySubs, and grant the permission again. If you denied the permission or it is unavailable, the app shows a notification saying so. No virtual audio device such as BlackHole is needed.</p>
         </details>
         <details>
           <summary>Does it work offline?</summary>
