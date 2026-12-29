@@ -77,7 +77,8 @@ const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 function settleSettings(d: Settings): Settings {
   d.overlay = overlayConfig(d.overlay)
   if (d.dock?.edge && d.dock.edge !== "none") {
-    d.dock = { edge: d.dock.edge, height: dockHeight(d.overlay) }
+    // Without a translation, a caption is one text: there is no original above it.
+    d.dock = { edge: d.dock.edge, height: dockHeight({ ...d.overlay, showSource: d.overlay.showSource && d.session.translate }) }
   }
   return d
 }

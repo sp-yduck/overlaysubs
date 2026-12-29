@@ -14,6 +14,7 @@ export function SubtitlesPage() {
   const { i18n, snapshot, commit, commitLive, run, toast, sourceUrl } = useStore()
   const { t } = i18n
   const cfg = snapshot.settings.overlay as OverlayConfig
+  const { translate } = snapshot.settings.session
   const dock = snapshot.settings.dock
   const docked = dock.edge !== "none"
 
@@ -207,7 +208,9 @@ export function SubtitlesPage() {
             </SettingRow>
           </Disclosure>
 
+          {/* With translation off, the original text is the caption itself. */}
           <Disclosure
+            className={translate ? undefined : "hidden"}
             title={t("group_source")}
             summary={cfg.showSource ? `${cfg.srcSize}px · ${cfg.srcColor.toUpperCase()}` : undefined}
           >
@@ -439,7 +442,7 @@ function OverlayPreview() {
                 ...(docked ? { alignSelf: "center", alignItems: "center", textAlign: "center" } : null),
               }}
             >
-              {cfg.showSource && (
+              {cfg.showSource && snapshot.settings.session.translate && (
                 <span
                   lang={t("preview_src_lang")}
                   style={{

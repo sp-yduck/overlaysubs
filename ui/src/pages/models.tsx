@@ -86,7 +86,8 @@ export function ModelsPage() {
   const downloading = busy.has("download")
 
   const asrCloud = s.asr_backend === "cloud"
-  const translatorCloud = s.translator_backend === "cloud"
+  // With translation off, no text is sent, whatever is chosen for it.
+  const translatorCloud = s.session.translate && s.translator_backend === "cloud"
   const anyCloud = asrCloud || translatorCloud
 
   // Progressive disclosure: keep configured/healthy rows compact; expand only what the user
@@ -133,6 +134,7 @@ export function ModelsPage() {
   const measure = () =>
     void run("bench", async () => {
       const b = await invoke("benchmark")
+      await refresh() // It loads the chosen engines, so running captions may have gained or lost the translator.
       setBench(b)
       if (b.downgraded_to) {
         await commit((draft) => {
@@ -211,7 +213,7 @@ export function ModelsPage() {
               kind="translator"
               icon={Languages}
               title={t("translator")}
-              backend={translatorCloud ? "cloud" : "local"}
+              backend={s.translator_backend === "cloud" ? "cloud" : "local"}
               onBackendChange={(next) => setBackend("translator", next)}
               expanded={openRows.translator}
               onToggleExpand={() => toggleRow("translator")}
@@ -418,7 +420,8 @@ function PipelineServiceRow({
   const apiConfigured = kind === "asr" ? !!snapshot.asr_api_configured : !!snapshot.translator_api_configured
 
   const isCloud = backend === "cloud"
-  const isReady = isCloud ? apiConfigured : have
+  const off = kind === "translator" && !s.session.translate
+  const isReady = off || (isCloud ? apiConfigured : have)
 
   const subtitle = isCloud
     ? apiConfigured
@@ -456,6 +459,10 @@ function PipelineServiceRow({
                   <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] tabular-nums text-primary">
                     {Math.floor((100 * p.done) / p.total)}%
                   </span>
+                ) : off ? (
+                  <Badge variant="secondary" className="font-normal text-muted-foreground">
+                    {t("translator_off")}
+                  </Badge>
                 ) : (
                   <StatusPill ready={isReady} label={isCloud ? (apiConfigured ? t("cloud_status_configured") : t("cloud_status_needs_setup")) : current ? (have ? t("model_ready") : t("model_missing")) : t("not_ready")} />
                 )}

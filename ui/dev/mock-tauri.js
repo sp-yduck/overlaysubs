@@ -32,6 +32,7 @@ const settings = {
   selection: { asr: "whisper-large-v3-turbo", translator: "plamo-3-translate-8b-q4_k_m", vad: "silero-vad-v6.2.0" },
   source: { kind: "system", device: null },
   session: {
+    translate: true,
     source_lang: null,
     target_lang: "en",
     alt_target_lang: "ja",
@@ -63,6 +64,7 @@ const state = {
   // Survives a reload, so a review session can reach the settings shell without re-accepting.
   terms: localStorage.getItem("mock.terms") === "1",
   running: false,
+  running_without_translator: false,
   overlay_visible: false,
   downloaded: ["silero-vad-v6.2.0"],
   asr_api_configured: false,
@@ -87,6 +89,7 @@ const snapshot = () => ({
   registry: { models: MODELS },
   downloaded: [...state.downloaded],
   running: state.running,
+  running_without_translator: state.running_without_translator,
   overlay_visible: state.overlay_visible,
   models_dir: "C:\\Users\\you\\AppData\\Roaming\\io.github.overlaysubs\\models",
   platform: navigator.userAgent.includes("Mac") ? "macos" : "windows",
@@ -164,12 +167,14 @@ const commands = {
   },
   start: () => {
     state.running = true
+    state.running_without_translator = !settings.session.translate
     state.overlay_visible = true
     emit("running", true)
     emit("overlay-visible", true)
   },
   stop: () => {
     state.running = false
+    state.running_without_translator = false
     emit("running", false)
   },
   history: () => state.history,

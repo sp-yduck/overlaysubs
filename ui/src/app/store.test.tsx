@@ -9,7 +9,7 @@ import { SettingsProvider, useStore } from "./store"
 vi.mock("@/lib/bridge", () => ({ invoke: vi.fn(), listen: vi.fn().mockResolvedValue(() => undefined) }))
 
 const snapshot = {
-  settings: { source: { kind: "system", device: null }, selection: null, ui_lang: "en", overlay: {}, browser_source_port: 1421 },
+  settings: { source: { kind: "system", device: null }, session: { translate: true }, selection: null, ui_lang: "en", overlay: {}, browser_source_port: 1421 },
   terms_accepted: false,
   downloaded: [],
   running: false,

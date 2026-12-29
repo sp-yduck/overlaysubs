@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import registry from "../../../models.json"
 import { invoke } from "@/lib/bridge"
 import { SOURCE_LANGS, TARGET_ONLY_LANGS } from "@/lib/i18n"
-import type { SessionConfig, Settings, Snapshot } from "@/lib/types"
+import type { Entry, SessionConfig, Settings, Snapshot } from "@/lib/types"
 import { SettingsProvider } from "@/app/store"
 import { TranslatePage } from "./translate"
 
@@ -21,12 +21,12 @@ let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
 /** The page with the shipped models.json and these two models. */
-async function render(asr: string, translator: string, session: Partial<SessionConfig> = {}, settings: Partial<Settings> = {}) {
+async function render(asr: string, translator: string, session: Partial<SessionConfig> = {}, settings: Partial<Settings> = {}, rest: Partial<Snapshot> = {}, history: Entry[] = []) {
   const snapshot = {
     settings: {
       selection: { asr, translator, vad: "silero-vad-v6.2.0" },
       source: { kind: "system", device: null },
-      session: { source_lang: null, target_lang: "en", alt_target_lang: "ja", form: null, use_context: false, glossary: [], topic: "", ...session },
+      session: { translate: true, source_lang: null, target_lang: "en", alt_target_lang: "ja", form: null, use_context: false, glossary: [], topic: "", ...session },
       ui_lang: "en",
       ...settings,
     },
@@ -34,8 +34,9 @@ async function render(asr: string, translator: string, session: Partial<SessionC
     downloaded: [],
     devices: { outputs: [], inputs: [] },
     platform: "windows",
+    ...rest,
   } as unknown as Snapshot
-  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "snapshot" ? snapshot : cmd === "history" ? [] : null))
+  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "snapshot" ? snapshot : cmd === "history" ? history : null))
   container = document.body.appendChild(document.createElement("div"))
   root = createRoot(container)
   await act(async () =>
@@ -106,4 +107,34 @@ it.each([
 ] as const)("asks for the spoken language only when nothing says it: %s", async (_, asr, source_lang, asks) => {
   await render(asr, PLAMO, { source_lang })
   expect(container.textContent!.includes("does not say which language it heard")).toBe(asks)
+})
+
+const translation = () => container.querySelector<HTMLButtonElement>('[role="switch"][aria-label="Translation"]')!
+const RESTART = "Takes effect after you stop and start again."
+
+it("turns translation off, and with it the target languages and the translation model's limits", async () => {
+  await render(WHISPER, LFM2, { target_lang: "pt" })
+  expect(container.textContent).toContain("does not support Português")
+  await act(async () => translation().click())
+  const saved = vi.mocked(invoke).mock.calls.filter(([cmd]) => cmd === "save_settings").at(-1)![1] as { settings: Settings }
+  expect(saved.settings.session).toMatchObject({ translate: false, target_lang: "pt" })
+  expect(container.textContent).toContain("without translating it")
+  expect(container.textContent).not.toContain("does not support")
+  expect([picker("Translate into"), picker("If already in that language")].every((el) => (el as HTMLButtonElement).disabled)).toBe(true)
+  expect(await offered("Spoken language")).toEqual(["Auto-detect", ...spoken])
+})
+
+it.each([
+  ["started without a translator", { running: true, running_without_translator: true }, "Transcribing", true],
+  ["started with one", { running: true }, "Translating", false],
+] as const)("says when translation turned on waits for the next start: %s", async (_, rest, live, waits) => {
+  await render(WHISPER, PLAMO, {}, {}, rest)
+  expect(container.textContent!.includes(RESTART)).toBe(waits)
+  expect(container.textContent).toContain(live)
+})
+
+it("lists a caption from while translation was off as what was said, once", async () => {
+  await render(WHISPER, PLAMO, {}, {}, {}, [{ start_ms: 0, end_ms: 1000, lang: "ja", source: "こんにちは。", translation: null }])
+  const lines = Array.from(container.querySelectorAll("li p")).map((p) => [p.getAttribute("lang"), p.textContent])
+  expect(lines).toEqual([["ja", "こんにちは。"]])
 })

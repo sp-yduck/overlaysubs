@@ -107,16 +107,17 @@ fn run(pcm: &[f32], mode: &str, vad_path: &str, asr: &mut Whisper, mt: &mut Llam
                     commits.push(Commit {
                         at: now,
                         early: s.early_commits > early0,
-                        sentences: new.iter().map(|e| (e.source.clone(), e.translation.clone())).collect(),
+                        sentences: new.iter().map(|e| (e.source.clone(), e.translation.clone().unwrap())).collect(),
                         lags: new.iter().map(|e| now - e.end_ms as f64 / 1000.0).collect(),
                     });
                     drafts_before_commit.push(longest_draft);
                     longest_draft = 0;
                 }
                 for c in caps.iter().filter(|c| c.stage == Stage::Partial) {
-                    longest_draft = longest_draft.max(c.translation.chars().count());
-                    if c.translation.chars().count() > longest.1.chars().count() {
-                        longest = (c.source.clone(), c.translation.clone());
+                    let translation = c.translation.as_deref().unwrap();
+                    longest_draft = longest_draft.max(translation.chars().count());
+                    if translation.chars().count() > longest.1.chars().count() {
+                        longest = (c.source.clone(), translation.to_string());
                     }
                 }
             }

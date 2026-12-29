@@ -644,12 +644,12 @@ mod tests {
             eprintln!("utterance took {:?}", t0.elapsed());
         }
         for c in &finals {
-            eprintln!("[{}] {}\n  → {}", c.lang, c.source, c.translation);
+            eprintln!("[{}] {}\n  → {:?}", c.lang, c.source, c.translation);
         }
         assert!(!finals.is_empty(), "speech produced captions");
         // The default targets: English speech goes into Japanese, any other into English.
         let japanese = |t: &str| t.chars().any(|ch| ('\u{3040}'..='\u{30ff}').contains(&ch) || ('\u{4e00}'..='\u{9fff}').contains(&ch));
-        assert!(finals.iter().all(|c| c.lang == lang && japanese(&c.translation) == (lang == "en")), "{lang} speech translated into {}", if lang == "en" { "Japanese" } else { "English" });
+        assert!(finals.iter().all(|c| c.lang == lang && japanese(c.translation.as_deref().unwrap()) == (lang == "en")), "{lang} speech translated into {}", if lang == "en" { "Japanese" } else { "English" });
     }
 
     /// Adds up the time spent inside an engine.
@@ -820,7 +820,7 @@ mod tests {
             });
             r.final_delays.sort_by(f64::total_cmp);
             let join = |f: fn(&overlaysubs_core::export::Entry) -> &str| s.entries.iter().map(f).collect::<Vec<_>>().join(" ");
-            let (source, translation) = (join(|e| &e.source), join(|e| &e.translation));
+            let (source, translation) = (join(|e| &e.source), join(|e| e.translation.as_deref().unwrap()));
             let audio_s = pcm.len() as f64 / 16_000.0;
             let reference = |ext: &str, got: &str| std::fs::read_to_string(path.with_extension(ext)).ok().map(|want| cer(&want, got));
             report.clips.push(Clip {
