@@ -115,6 +115,11 @@
   body {
     overflow: hidden;
   }
+  /* Captions carry their language: these are written from right to left (also in public/overlay.html). */
+  :lang(ar), :lang(ckb), :lang(fa), :lang(he), :lang(kk-arab), :lang(ps), :lang(sd), :lang(ug), :lang(ur), :lang(yi) {
+    direction: rtl;
+    unicode-bidi: isolate;
+  }
   ::selection {
     background: color-mix(in oklch, var(--primary) 22%, transparent);
   }

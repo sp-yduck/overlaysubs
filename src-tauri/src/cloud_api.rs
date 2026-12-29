@@ -1,5 +1,7 @@
 //! OpenAI-compatible clients for cloud speech recognition and translation.
 //! API keys are held in the OS credential store and never included in settings snapshots or logs.
+use crate::engine::{app_code, whisper_code};
+use overlaysubs_core::chat::language;
 use overlaysubs_core::pfml::TranslateRequest;
 use overlaysubs_core::session::{Asr, Transcript, Translator};
 use reqwest::blocking::{multipart, Client, Response};
@@ -156,7 +158,8 @@ impl Asr for OpenAiAsr {
         prompt: &str,
     ) -> Result<Transcript, String> {
         // Whisper models name the language only in verbose_json, which OpenAI's later models reject.
-        let format = if self.model.to_lowercase().contains("whisper") { "verbose_json" } else { "json" };
+        let whisper = self.model.to_lowercase().contains("whisper");
+        let format = if whisper { "verbose_json" } else { "json" };
         let mut form = multipart::Form::new()
             .text("model", self.model.clone())
             .text("response_format", format)
@@ -169,7 +172,7 @@ impl Asr for OpenAiAsr {
             );
         if let Some(lang) = lang {
             let field = if self.model.starts_with("gpt-transcribe") { "languages[]" } else { "language" };
-            form = form.text(field, lang.to_string());
+            form = form.text(field, if whisper { whisper_code(lang) } else { lang }.to_string());
         }
         if !prompt.is_empty() {
             form = form.text("prompt", prompt.to_string());
@@ -220,8 +223,8 @@ impl Translator for OpenAiTranslator {
     ) -> Result<String, String> {
         let mut system = format!(
             "Translate from {} to {}. Return only the translation, with no explanation.",
-            req.source_lang.unwrap_or("the detected source language"),
-            req.target_lang
+            req.source_lang.map_or("the detected source language", language),
+            language(req.target_lang)
         );
         if let Some(form) = req.form {
             system.push_str(match form {
@@ -436,7 +439,7 @@ impl TranscriptionResponse {
         if heard.contains('\0') {
             return None;
         }
-        whisper_rs::get_lang_id(&heard).and_then(whisper_rs::get_lang_str)
+        whisper_rs::get_lang_id(whisper_code(&heard)).and_then(app_code)
     }
 }
 #[derive(Deserialize)]
@@ -527,6 +530,9 @@ mod tests {
         assert_eq!(code(r#"{"text":"Hi","language":"english"}"#), Some("en"), "whisper-1");
         assert_eq!(code(r#"{"text":"Hi","language":"Japanese"}"#), Some("ja"));
         assert_eq!(code(r#"{"text":"Hi","language":"ja"}"#), Some("ja"), "servers that give the code");
+        for javanese in ["javanese", "jw", "jv"] {
+            assert_eq!(code(&format!(r#"{{"text":"Hi","language":"{javanese}"}}"#)), Some("jv"), "{javanese}: Whisper has it as jw");
+        }
         for unknown in [r#"{"text":"Hi"}"#, r#"{"text":"Hi","languages":[]}"#, r#"{"text":"Hi","language":"\u0000"}"#] {
             assert_eq!(code(unknown), None, "{unknown}");
         }
@@ -558,13 +564,13 @@ mod tests {
     #[test]
     fn asks_each_speech_model_for_what_it_can_answer() {
         let field = |name: &str, value: &str| format!("name=\"{name}\"\r\n\r\n{value}\r\n");
-        for (model, format, language) in [("gpt-transcribe", "json", "languages[]"), ("whisper-1", "verbose_json", "language"), ("other", "json", "language")] {
-            let (url, request) = serve("HTTP/1.1 200 OK\r\nconnection: close\r\n\r\n{\"text\":\" Hello. \"}");
-            let heard = OpenAiAsr::new(&url, model, "sk-1".into()).unwrap().transcribe(&[0.0; 16], Some("en"), "Taro.").unwrap();
-            assert_eq!((heard.text.as_str(), heard.lang.as_str()), ("Hello.", "en"), "{model}: the chosen language when it names none");
+        for (model, format, language, code) in [("gpt-transcribe", "json", "languages[]", "jv"), ("whisper-1", "verbose_json", "language", "jw"), ("other", "json", "language", "jv")] {
+            let (url, request) = serve("HTTP/1.1 200 OK\r\nconnection: close\r\n\r\n{\"text\":\" Halo. \"}");
+            let heard = OpenAiAsr::new(&url, model, "sk-1".into()).unwrap().transcribe(&[0.0; 16], Some("jv"), "Taro.").unwrap();
+            assert_eq!((heard.text.as_str(), heard.lang.as_str()), ("Halo.", "jv"), "{model}: the chosen language when it names none");
             let request = request.join().unwrap();
             assert!(request.starts_with("POST /v1/audio/transcriptions ") && request.contains("authorization: Bearer sk-1\r\n"), "{request}");
-            for part in [field("model", model), field("response_format", format), field(language, "en"), field("prompt", "Taro.")] {
+            for part in [field("model", model), field("response_format", format), field(language, code), field("prompt", "Taro.")] {
                 assert!(request.contains(&part), "{model} without {part:?}: {request}");
             }
             assert_eq!(request.matches("name=\"language").count(), 1, "{model}: one language field");
@@ -580,6 +586,7 @@ mod tests {
             let request = request.join().unwrap();
             assert!(request.starts_with("POST /v1/chat/completions "), "{request}");
             let body: serde_json::Value = serde_json::from_str(request.split_once("\r\n\r\n").unwrap().1).unwrap();
+            assert!(body["messages"][0]["content"].as_str().unwrap().starts_with("Translate from English to Japanese."), "{body}");
             (translation, body)
         };
         let streamed = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream; charset=utf-8\r\nconnection: close\r\n\r\ndata: {\"choices\":[{\"delta\":{\"content\":\"こんにちは\"}}]}\n\ndata: [DONE]\n\n";

@@ -32,7 +32,8 @@
       "file": "ggml-medium-q5_0.bin",
       "size": 539212467,
       "sha256": "19fea4b380c3a618ec4723c3eef2eb785ffba0d0538cf43f8f235e7b3b34220f",
-      "default_for": []
+      "default_for": [],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "pt", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl", "af", "sq", "am", "hy", "as", "az", "bn", "ba", "eu", "be", "bs", "br", "bg", "my", "ca", "hr", "cs", "da", "et", "fo", "tl", "fi", "gl", "ka", "el", "gu", "ht", "ha", "haw", "he", "hu", "is", "jv", "kn", "kk", "km", "lo", "la", "lv", "ln", "lt", "lb", "mk", "mg", "ms", "ml", "mt", "mi", "mr", "mn", "ne", "no", "nn", "oc", "ps", "fa", "pa", "ro", "sa", "sr", "sn", "sd", "si", "sk", "sl", "so", "su", "sw", "sv", "tg", "ta", "tt", "te", "bo", "tr", "tk", "uk", "ur", "uz", "cy", "yi", "yo"]
     },
     {
       "id": "whisper-small",
@@ -44,7 +45,8 @@
       "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
       "default_for": [
         "low"
-      ]
+      ],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "pt", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl", "af", "sq", "am", "hy", "as", "az", "bn", "ba", "eu", "be", "bs", "br", "bg", "my", "ca", "hr", "cs", "da", "et", "fo", "tl", "fi", "gl", "ka", "el", "gu", "ht", "ha", "haw", "he", "hu", "is", "jv", "kn", "kk", "km", "lo", "la", "lv", "ln", "lt", "lb", "mk", "mg", "ms", "ml", "mt", "mi", "mr", "mn", "ne", "no", "nn", "oc", "ps", "fa", "pa", "ro", "sa", "sr", "sn", "sd", "si", "sk", "sl", "so", "su", "sw", "sv", "tg", "ta", "tt", "te", "bo", "tr", "tk", "uk", "ur", "uz", "cy", "yi", "yo"]
     },
     {
       "id": "whisper-base",
@@ -56,7 +58,8 @@
       "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
       "default_for": [
         "cpu"
-      ]
+      ],
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "pt", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl", "af", "sq", "am", "hy", "as", "az", "bn", "ba", "eu", "be", "bs", "br", "bg", "my", "ca", "hr", "cs", "da", "et", "fo", "tl", "fi", "gl", "ka", "el", "gu", "ht", "ha", "haw", "he", "hu", "is", "jv", "kn", "kk", "km", "lo", "la", "lv", "ln", "lt", "lb", "mk", "mg", "ms", "ml", "mt", "mi", "mr", "mn", "ne", "no", "nn", "oc", "ps", "fa", "pa", "ro", "sa", "sr", "sn", "sd", "si", "sk", "sl", "so", "su", "sw", "sv", "tg", "ta", "tt", "te", "bo", "tr", "tk", "uk", "ur", "uz", "cy", "yi", "yo"]
     },
     {
       "id": "reazonspeech-k2-v2-int8",
@@ -222,7 +225,7 @@
           "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
         }
       ],
-      "langs": ["en", "es", "fr", "de", "it", "pt", "ru", "nl", "pl"],
+      "langs": ["en", "es", "fr", "de", "it", "pt", "ru", "nl", "pl", "bg", "hr", "cs", "da", "et", "fi", "el", "hu", "lv", "lt", "mt", "ro", "sk", "sl", "sv", "uk"],
       "license": {
         "name": "CC-BY-4.0",
         "url": "https://creativecommons.org/licenses/by/4.0/"
@@ -237,7 +240,7 @@
       "size": 19526590304,
       "sha256": "ae935e91092f67df6254388c510cb89870353055912e452bb9e4923fd4f41071",
       "default_for": [],
-      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl", "hy", "az", "bn", "eu", "be", "bg", "my", "ca", "hr", "et", "tl", "ka", "gu", "he", "hu", "jv", "kk", "km", "lv", "lt", "ms", "ml", "mr", "ne", "fa", "pa", "sr", "si", "sk", "sl", "sw", "ta", "te", "ur", "uz", "ceb"]
     },
     {
       "id": "plamo-3-translate-8b-q4_k_m",
@@ -250,7 +253,7 @@
       "default_for": [
         "high"
       ],
-      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl", "hy", "az", "bn", "eu", "be", "bg", "my", "ca", "hr", "et", "tl", "ka", "gu", "he", "hu", "jv", "kk", "km", "lv", "lt", "ms", "ml", "mr", "ne", "fa", "pa", "sr", "si", "sk", "sl", "sw", "ta", "te", "ur", "uz", "ceb"]
     },
     {
       "id": "plamo-3-translate-8b-q3_k_m",
@@ -261,7 +264,7 @@
       "size": 4310214368,
       "sha256": "b52b510f7bf1d49bff10cc9024518bfd88b78f0bb38d63956f5e7784f573d97b",
       "default_for": [],
-      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl", "hy", "az", "bn", "eu", "be", "bg", "my", "ca", "hr", "et", "tl", "ka", "gu", "he", "hu", "jv", "kk", "km", "lv", "lt", "ms", "ml", "mr", "ne", "fa", "pa", "sr", "si", "sk", "sl", "sw", "ta", "te", "ur", "uz", "ceb"]
     },
     {
       "id": "plamo-3-translate-2b-q4_k_m",
@@ -275,7 +278,7 @@
         "mid",
         "low"
       ],
-      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl", "hy", "az", "bn", "eu", "be", "bg", "my", "ca", "hr", "et", "tl", "ka", "gu", "he", "hu", "jv", "kk", "km", "lv", "lt", "ms", "ml", "mr", "ne", "fa", "pa", "sr", "si", "sk", "sl", "sw", "ta", "te", "ur", "uz", "ceb"]
     },
     {
       "id": "plamo-3-translate-0.8b-q4_k_m",
@@ -288,7 +291,7 @@
       "default_for": [
         "cpu"
       ],
-      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl"]
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl", "hy", "az", "bn", "eu", "be", "bg", "my", "ca", "hr", "et", "tl", "ka", "gu", "he", "hu", "jv", "kk", "km", "lv", "lt", "ms", "ml", "mr", "ne", "fa", "pa", "sr", "si", "sk", "sl", "sw", "ta", "te", "ur", "uz", "ceb"]
     },
     {
       "id": "lfm2-350m-enjp-mt-q8_0",
@@ -326,6 +329,7 @@
         "type": "chat",
         "user": "Translate the following text into {target}. Note that you should only output the translated result without any additional explanation:\n\n{text}"
       },
+      "langs": ["en", "ja", "ko", "zh", "es", "fr", "de", "it", "pt", "ru", "vi", "th", "id", "ar", "hi", "nl", "pl", "af", "sq", "am", "hy", "as", "az", "bn", "ba", "eu", "be", "bg", "my", "yue", "ca", "hr", "cs", "da", "et", "tl", "fi", "gl", "ka", "el", "gu", "ht", "he", "hu", "is", "jv", "kn", "kk", "km", "lo", "lv", "lt", "lb", "mk", "mg", "ms", "ml", "mt", "mr", "mn", "ne", "no", "nn", "ps", "fa", "pa", "ro", "sa", "sr", "sd", "si", "sk", "sl", "so", "su", "sw", "sv", "tg", "ta", "tt", "te", "bo", "tr", "tk", "uk", "ur", "uz", "cy", "yi", "ceb", "ckb", "eo", "ga", "kk-arab", "ku", "ky", "mn-mong", "or", "gd", "ug", "war"],
       "license": {
         "name": "Apache-2.0",
         "url": "https://www.apache.org/licenses/LICENSE-2.0"
