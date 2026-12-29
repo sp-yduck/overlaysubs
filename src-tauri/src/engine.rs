@@ -1,6 +1,6 @@
 //! whisper.cpp, sherpa-onnx and llama.cpp adapters for the core `Asr` / `Translator` / `Vad` traits.
 use overlaysubs_core::chat;
-use overlaysubs_core::endpoint::{Vad, FRAME};
+use overlaysubs_core::endpoint::{Vad, FRAME, RATE};
 use overlaysubs_core::pfml::{self, TranslateRequest};
 use overlaysubs_core::registry::{Engine, ModelDef};
 use overlaysubs_core::session::{Asr, Transcript, Translator};
@@ -78,6 +78,8 @@ pub struct Whisper {
     threads: i32,
     /// Token end times come from DTW (aligning the text to the audio), not from whisper.cpp's own estimate.
     dtw: bool,
+    /// The language of the last transcript: what the next one is taken for until it is detected.
+    heard: String,
 }
 
 impl Whisper {
@@ -91,8 +93,28 @@ impl Whisper {
             p.dtw_parameters(DtwParameters { mode: DtwMode::ModelPreset { model_preset }, ..Default::default() });
         }
         let ctx = WhisperContext::new_with_params(model, p).map_err(|e| e.to_string())?;
-        Ok(Self { ctx, vad_path: vad.to_string_lossy().into_owned(), threads: threads.min(8) as i32, dtw })
+        Ok(Self { ctx, vad_path: vad.to_string_lossy().into_owned(), threads: threads.min(8) as i32, dtw, heard: String::new() })
     }
+}
+
+/// How many seconds of speech Whisper can write down at once in a language whose script costs it two or three tokens a
+/// character: up to its limit of 220 tokens, with room for fast speech (measured on FLEURS; Sinhala and Tibetan estimated).
+/// None for the others, where an utterance fits.
+fn window_secs(lang: &str) -> Option<usize> {
+    match lang {
+        "as" | "bo" | "gu" | "ka" | "lo" | "my" => Some(5),
+        "am" | "bn" | "km" | "kn" | "ml" | "pa" | "si" | "te" => Some(8),
+        _ => None,
+    }
+}
+
+/// Where to cut `pcm`, which is longer than `max` samples: in the quietest tenth of a second between `max / 2` and `max`, and
+/// two seconds or more from the end, as Whisper makes up words for a short rest that is mostly the pause after the speech.
+fn quiet_cut(pcm: &[f32], max: usize) -> usize {
+    let (from, to) = (max / 2, max.min(pcm.len() - 2 * RATE));
+    let energy = |c: &[f32]| c.iter().map(|x| x * x).sum::<f32>();
+    let quietest = pcm[from..to].chunks_exact(RATE / 10).enumerate().min_by(|a, b| energy(a.1).total_cmp(&energy(b.1)));
+    from + quietest.map_or(0, |(i, _)| i * RATE / 10 + RATE / 20)
 }
 
 /// DTW alignment heads for a model, from its file name in models.json. None for an unknown model, which then
@@ -110,6 +132,16 @@ fn dtw_preset(file: &str) -> Option<DtwModelPreset> {
     })
 }
 
+/// Whisper's code for one of the app's languages: it has Javanese as "jw", where ISO, PLaMo and the app have "jv".
+pub fn whisper_code(lang: &str) -> &str {
+    if lang == "jv" { "jw" } else { lang }
+}
+
+/// The app's code for the language whisper.cpp numbers `id`.
+pub fn app_code(id: i32) -> Option<&'static str> {
+    whisper_rs::get_lang_str(id).map(|code| if code == "jw" { "jv" } else { code })
+}
+
 impl Asr for Whisper {
     /// Full decode without VAD, so synthetic audio still costs real work.
     fn bench(&mut self, pcm: &[f32]) -> Result<(), String> {
@@ -122,10 +154,25 @@ impl Asr for Whisper {
     }
 
     fn transcribe(&mut self, pcm: &[f32], lang: Option<&str>, prompt: &str) -> Result<Transcript, String> {
+        let window = window_secs(lang.unwrap_or(&self.heard)).map(|secs| secs * RATE);
+        if let Some(max) = window.filter(|&max| pcm.len() > max) {
+            let cut = quiet_cut(pcm, max);
+            // No prompt, so no glossary either: with a short part, Whisper may write the prompt again instead of what it hears.
+            let mut t = self.transcribe(&pcm[..cut], lang, "")?;
+            // Without speech, whisper.cpp says English.
+            let heard = (!t.text.is_empty()).then(|| t.lang.clone());
+            t.append(self.transcribe(&pcm[cut..], lang.or(heard.as_deref()), "")?, cut);
+            return Ok(t);
+        }
         let mut st = self.ctx.create_state().map_err(|e| e.to_string())?;
         let mut p = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
         p.set_n_threads(self.threads);
-        p.set_language(Some(lang.unwrap_or("auto")));
+        p.set_language(Some(lang.map_or("auto", whisper_code)));
+        if window.is_some() {
+            // whisper.cpp takes 32 tokens with an entropy under 2.4 for a loop, and decodes again at rising temperatures up to
+            // random text. In these languages most right transcripts are under 2.4, hardly any under 1.8.
+            p.set_entropy_thold(1.8);
+        }
         p.set_no_context(true);
         // The prompt comes from user settings; set_initial_prompt panics on NUL.
         let prompt = prompt.replace('\0', "");
@@ -148,6 +195,7 @@ impl Asr for Whisper {
         p.set_vad_params(WhisperVadParams::new());
         p.enable_vad(true);
         st.full(p, pcm).map_err(|e| e.to_string())?;
+        let lang = app_code(st.full_lang_id_from_state()).unwrap_or("en");
         let eot = self.ctx.token_eot();
         // Bytes, not strings: a token can end in the middle of a UTF-8 character.
         let (mut raw, mut ends) = (Vec::new(), vec![]);
@@ -163,14 +211,16 @@ impl Asr for Whisper {
             ends.push((raw.len(), (dtw.unwrap_or_else(|| seg.end_timestamp()).max(0) as usize * 160).min(pcm.len())));
         }
         let raw = String::from_utf8_lossy(&raw).into_owned();
-        let lang = whisper_rs::get_lang_str(st.full_lang_id_from_state()).unwrap_or("en").to_string();
         // Languages written without spaces: every token ends a word. Elsewhere a word ends before a space.
-        let unspaced = overlaysubs_core::session::unspaced(&lang);
+        let unspaced = overlaysubs_core::session::unspaced(lang);
         let word_end = |o: usize| raw.is_char_boundary(o) && (unspaced || raw[o..].chars().next().is_none_or(char::is_whitespace));
         let lead = raw.len() - raw.trim_start().len();
         let text = raw.trim().to_string();
+        if !text.is_empty() {
+            self.heard = lang.to_string();
+        }
         let word_ends = ends.into_iter().filter(|&(o, _)| o > lead && word_end(o)).map(|(o, t)| ((o - lead).min(text.len()), t)).collect();
-        Ok(Transcript { text, lang, word_ends })
+        Ok(Transcript { text, lang: lang.to_string(), word_ends })
     }
 }
 
@@ -208,11 +258,11 @@ impl Asr for Sherpa {
         // The transducers name no language: the model's only one, else the one the user fixed, else unknown ("").
         let lang = self.lang.clone().or(lang.map(str::to_string)).unwrap_or_default();
         // Too short for a word, and for the encoders (some need 85 ms): sherpa-onnx throws, which aborts the app.
-        if pcm.len() < overlaysubs_core::endpoint::RATE / 10 {
+        if pcm.len() < RATE / 10 {
             return Ok(Transcript { text: String::new(), lang, word_ends: vec![] });
         }
         let stream = self.rec.create_stream();
-        stream.accept_waveform(overlaysubs_core::endpoint::RATE as i32, pcm);
+        stream.accept_waveform(RATE as i32, pcm);
         self.rec.decode(&stream);
         let r = stream.get_result().ok_or("sherpa-onnx gave no result")?;
         Ok(Transcript::from_tokens(&r.text, &r.tokens, r.timestamps.as_deref().unwrap_or_default(), lang, pcm.len()))
@@ -350,9 +400,19 @@ pub struct Llama {
 }
 
 const N_CTX: u32 = 4096;
+/// The tokens a translation may take: this many, or `NEW_PER_BYTE` for each byte of a longer sentence. The tokenizers
+/// split some scripts finely: Burmese took up to 6.6 tokens per byte of the English original with PLaMo's.
 const MAX_NEW: usize = 256;
-/// A real translation does not say one token 32 times in a row; a degenerate generation does.
-const REPEAT_STOP: usize = 32;
+const NEW_PER_BYTE: usize = 7;
+
+/// Whether the tokens end in a loop: the last few (up to 32) said 16 times in a row, and 32 tokens of it at least.
+/// A real translation does not do that; a degenerate generation does, up to its limit.
+fn loops(sampled: &[i32]) -> bool {
+    (1..=32).any(|period| {
+        let n = 32.max(16 * period);
+        sampled.len() >= n && sampled[sampled.len() - n..].windows(period + 1).all(|w| w[0] == w[period])
+    })
+}
 
 impl Llama {
     /// `chat`: the messages for the model's own chat template; None for PLaMo's PFML3 prompt.
@@ -405,14 +465,23 @@ impl Translator for Llama {
         // Fresh context per call: cheap at this size and avoids KV-cache bookkeeping.
         let cp = LlamaContextParams::default().with_n_ctx(NonZeroU32::new(N_CTX)).with_n_batch(N_CTX).with_n_threads(self.threads).with_n_threads_batch(self.threads);
         let mut ctx = self.model.new_context(&self.backend, cp).map_err(|e| e.to_string())?;
-        let prompt = match &self.chat {
-            None => pfml::build(req),
-            Some((tmpl, p)) => format_chat(&self.model, tmpl, p, req)?,
+        let tokenize = |req: &TranslateRequest| -> Result<_, String> {
+            let prompt = match &self.chat {
+                None => pfml::build(req),
+                Some((tmpl, p)) => format_chat(&self.model, tmpl, p, req)?,
+            };
+            Ok(vocab.tokenize(prompt.as_bytes(), true, true))
         };
-        let tokens = vocab.tokenize(prompt.as_bytes(), true, true);
+        let mut tokens = tokenize(req)?;
+        // The sentences before this one are only context. They go when they leave no room to translate it, or every
+        // sentence after them would fail the same way.
+        if tokens.len() + MAX_NEW > N_CTX as usize {
+            tokens = tokenize(&TranslateRequest { history: &[], ..req.clone() })?;
+        }
         if tokens.len() + MAX_NEW > N_CTX as usize {
             return Err("utterance too long for context".into());
         }
+        let max_new = MAX_NEW.max(NEW_PER_BYTE * req.text.len()).min(N_CTX as usize - tokens.len());
         let mut batch = LlamaBatch::new(N_CTX as usize, 1);
         batch.add_sequence(&tokens, 0, false).map_err(|e| e.to_string())?;
         ctx.decode(&mut batch).map_err(|e| e.to_string())?;
@@ -450,28 +519,24 @@ impl Translator for Llama {
         // never becomes a caption; `finished` means the model itself ended the sentence.
         let mut finished = false;
         let mut failure: Option<&'static str> = None;
-        let mut sampled = Vec::<i32>::with_capacity(MAX_NEW);
-        let mut last = None::<i32>;
-        let mut run = 0usize;
-        for _ in 0..MAX_NEW {
+        let mut sampled = Vec::<i32>::with_capacity(max_new);
+        for _ in 0..max_new {
             let tok = sampler.sample(&ctx, batch.n_tokens() - 1);
             let id = tok.0;
             sampled.push(id);
-            run = if last == Some(id) { run + 1 } else { 1 };
-            last = Some(id);
             if vocab.is_eog(tok) {
                 finished = true;
                 break;
             }
             // `<|plamo:unk|>`: not EOG and not in `pfml::STOP`. A broken generation would loop here
-            // until `MAX_NEW` and caption the unknown tokens. Entry 0 is an ordinary token in other vocabularies.
+            // until `max_new` and caption the unknown tokens. Entry 0 is an ordinary token in other vocabularies.
             if plamo && id == 0 {
                 failure = Some("an <|plamo:unk|> token");
                 break;
             }
             // `のののの…` in llama.cpp #31889: stop before a degenerate run reaches a caption.
-            if run >= REPEAT_STOP {
-                failure = Some("one token repeated");
+            if loops(&sampled) {
+                failure = Some("the output repeats itself");
                 break;
             }
             // `special = false`: control tokens are never rendered, so a model that emits one by
@@ -553,6 +618,23 @@ mod tests {
         for from in ["llama.cpp ERROR", "whisper_rs::whisper_logging_hook ERROR"] {
             assert!(lines.iter().any(|l| l.starts_with(from)), "no {from} line in {lines:#?}");
         }
+    }
+
+    #[test]
+    fn long_speech_is_cut_where_it_is_quiet() {
+        let mut pcm = vec![0.1; 12 * RATE];
+        pcm[6 * RATE..6 * RATE + RATE / 5].fill(0.0);
+        assert!((6 * RATE..6 * RATE + RATE / 5).contains(&quiet_cut(&pcm, 8 * RATE)));
+        for max in ["gu", "te"].map(|lang| window_secs(lang).unwrap() * RATE) {
+            assert!((max / 2..max - 2 * RATE + 1).contains(&quiet_cut(&vec![0.1; max + 1], max)), "just too long: two seconds or more on both sides");
+        }
+    }
+
+    #[test]
+    fn a_translation_that_loops_is_told_from_a_long_one() {
+        let phrase: Vec<i32> = (0..20).collect();
+        assert!(loops(&[7; 32]) && loops(&phrase.repeat(16)));
+        assert!(!loops(&[7; 31]) && !loops(&phrase.repeat(15)) && !loops(&(0..500).collect::<Vec<_>>()));
     }
 
     /// A 16 kHz mono s16 WAV.

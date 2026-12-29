@@ -126,12 +126,13 @@ npx --yes @tauri-apps/cli@^2 build --features metal    # macOS
 - `size` と `sha256` は実ファイルと一致させてください。ダウンロードはハッシュ検証に失敗すると一時ファイルを削除します。
 - 各ティアにデフォルトの ASR と翻訳モデルが必要です（VAD は全ティア共通）。`Registry::parse` が起動時に検証します。
 - サイズを変更した場合は、docs/index.html と docs/ja/index.html（利用者向けのダウンロード量の表）と README のティア表も更新してください。
-- PLaMo 以外の翻訳モデルには `"engine": {"type": "chat", "system": "...", "user": "..."}` を書きます。llama.cpp がこのメッセージを GGUF のチャットテンプレートで組み立てます。`{target}` は訳文言語の英語名に、`{text}` は訳す文に置き換わります（user には `{text}` が必要です）。あわせて `langs`（扱える言語。翻訳ページで選べる言語をこれに絞ります）と `license`（「情報」画面に表示します）も書いてください。追加できるのは、llama.cpp が扱えるチャットテンプレートを持ち（扱えないものは読み込み時にエラーになります）、考える過程を出力しないモデルだけです。出力すると字幕に流れてしまいます。
+- PLaMo 以外の翻訳モデルには `"engine": {"type": "chat", "system": "...", "user": "..."}` を書きます。llama.cpp がこのメッセージを GGUF のチャットテンプレートで組み立てます。`{target}` は訳文言語の英語名に、`{text}` は訳す文に置き換わります（user には `{text}` が必要です）。あわせて `langs`（扱えるすべての言語。`ui/shared/i18n.js` のコードで書き、中国語は繁体字・簡体字をまとめて `zh` とします。翻訳ページで選べる言語をこれに絞ります）と `license`（「情報」画面に表示します）も書いてください。追加できるのは、llama.cpp が扱えるチャットテンプレートを持ち（扱えないものは読み込み時にエラーになります）、考える過程を出力しないモデルだけです。出力すると字幕に流れてしまいます。
 - Whisper 以外の音声認識モデルは sherpa-onnx で動かせます（`sherpa` 付きのビルド。リリースビルドの `diarize` に含まれます）。`"engine": {"type": "sherpa", "model_type": "transducer"}`（または `"nemo_transducer"`）と書き、モデル自身のファイルをエンコーダーにして、デコーダー・ジョイナー・トークンは `extra` に `{"role": "decoder" | "joiner" | "tokens", "url", "file", "size", "sha256"}` の形で、モデル本体と同じくコミット固定で書きます。全モデルのファイルは1つのフォルダーに置くので、ファイル名はモデルの id で始めてください（2つのモデルが同じ名前を使うと `Registry::parse` が拒否します）。`langs` と `license` も上と同じく書いてください。CPU で動き、プロンプトを受け取らないので、用語集は翻訳にだけ効きます。
 
 ## UI と言語
 
 - `ui/shared/i18n.js` に日本語（`ja`）・英語（`en`）・中国語（繁体字 `zh-hant`・簡体字 `zh-hans`）があります。UI の文言を追加・変更したら**4 言語すべて**を更新してください（キーの欠落は `ui` のテストが検出します）。
+- 選べる言語は、同じファイルの `LANGS`（話される言語。whisper.cpp が扱う言語）と `TARGET_LANGS` です。新しいモデルで言語を増やすときは、ここに現地語での名前を、`crates/core/src/chat.rs` に英語名を追加してください。右から左に書く言語は、`ui/src/index.css` と `ui/public/overlay.html` の `:lang()` の指定にも加えます。漏れは `ui/src/lib/i18n.test.ts` が検出します。
 - 画面は `ui/src` の React + shadcn/ui です（`app/` はストア、`pages/` は 5 画面、`components/ui` は shadcn のプリミティブ）。初回だけ `npm ci --prefix ui` を実行し、`npm --prefix ui run dev` でモックブリッジを使ったブラウザ確認、`npm --prefix ui run typecheck`、`npm --prefix ui run build` が使えます。新しい設定項目を追加したら該当ページと、必要なら `src-tauri/src/main.rs` の `Settings` も更新します。
 - 利用規約と PLaMo コミュニティライセンスへのリンクは、ライセンス上の意味があるので勝手に削らないでください。オーバーレイにはクレジットを表示しません。PFN へのクレジットはアプリの「情報」画面、README、公式サイトの「Built with PLaMo」で行うので、こちらは残してください。
 

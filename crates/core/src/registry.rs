@@ -56,8 +56,8 @@ pub struct ModelDef {
     /// As `models.json` has it; [`ModelDef::engine`] resolves an absent one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     engine: Option<Engine>,
-    /// The languages the model handles, as base codes ("en", "ja"); empty for every language the app offers.
-    /// The settings window offers only these.
+    /// The languages the model handles, as the app's codes (`ui/shared/i18n.js`; "zh" is both Chinese scripts); empty
+    /// for every language the app offers. The settings window offers only these.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub langs: Vec<String>,
     /// A license the terms of use do not name, shown on the About screen while the model is selected.

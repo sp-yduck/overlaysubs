@@ -7,7 +7,7 @@ import { SettingRow, SettingsCard } from "@/components/settings-field"
 import { InlineSelect, TextArea, Toggle } from "@/components/controls"
 import { useStore } from "@/app/store"
 import { modelById, setupState } from "@/lib/setup"
-import { SOURCE_LANGS, TARGET_ONLY_LANGS, translationLang } from "@/lib/i18n"
+import { COMMON_LANGS, SOURCE_LANGS, TARGET_ONLY_LANGS, translationLang } from "@/lib/i18n"
 import { clock, fill, parseGlossary } from "@/lib/format"
 import { SPEAKER_COLORS } from "@/lib/overlay"
 import { cn } from "@/lib/utils"
@@ -37,11 +37,16 @@ export function TranslatePage() {
   // listed, and a note below the languages names the model that does not handle it.
   const asr = s.selection && s.asr_backend !== "cloud" ? modelById(snapshot, s.selection.asr) : undefined
   const translator = s.selection && s.translator_backend !== "cloud" ? modelById(snapshot, s.selection.translator) : undefined
-  const handles = (m: ModelDef | undefined, code: string) => !m?.langs?.length || m.langs.includes(code.split("-")[0])
+  const handles = (m: ModelDef | undefined, code: string) => !m?.langs?.length || m.langs.includes(code.startsWith("zh-") ? "zh" : code)
+  // Next to its own name, each language has its name in the UI language, which the ones below the common ones are sorted
+  // by. Chromium has none for Bashkir, Tibetan and Waray.
+  const names = new Intl.DisplayNames([i18n.lang], { type: "language", fallback: "none" })
+  const rank = (code: string) => (code.split("-")[0] in COMMON_LANGS ? 0 : 1)
   const offer = (all: Record<string, string>, models: (ModelDef | undefined)[], current: string | null) =>
     Object.entries(all)
       .filter(([value]) => value === current || models.every((m) => handles(m, value)))
-      .map(([value, label]) => ({ value, label }))
+      .map(([value, label]) => ({ value, label, hint: names.of(value) ?? label }))
+      .sort((a, b) => rank(a.value) - rank(b.value) || rank(a.value) * a.hint.localeCompare(b.hint, i18n.lang))
   // A speech recognition model that knows one language takes all speech for it, so there is nothing to detect.
   const asrOnly = asr?.langs?.length === 1 ? asr.langs[0] : null
   const spoken = s.session.source_lang ?? asrOnly
@@ -419,7 +424,7 @@ export function SpeakerMark({ speaker }: { speaker?: number }) {
   const round = Math.floor(speaker / 26)
   return (
     <span
-      className="mr-1.5 inline-block rounded px-1 align-[1px] text-[12px] leading-4 font-semibold text-black ring-1 ring-black/15 ring-inset"
+      className="me-1.5 inline-block rounded px-1 align-[1px] text-[12px] leading-4 font-semibold text-black ring-1 ring-black/15 ring-inset"
       // shortcut: history keeps the speaker, not the overlay's color slot; the two differ only after speakers merge
       // or more than six talk, so record the slot in history if that matters.
       style={{ backgroundColor: SPEAKER_COLORS[speaker % SPEAKER_COLORS.length] }}

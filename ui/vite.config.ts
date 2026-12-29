@@ -52,7 +52,7 @@ function mockBridge(): Plugin {
       // Vite can append `?t=<mtime>` to the entry after an edit; keep the match tolerant.
       return html.replace(
         /(<script type="module" src="\/src\/main\.tsx[^"]*"><\/script>)/,
-        '<script src="/dev/mock-tauri.js"></script>\n    $1',
+        '<script type="module" src="/dev/mock-tauri.js"></script>\n    $1',
       )
     },
   }
