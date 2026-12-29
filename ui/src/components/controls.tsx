@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 export interface Option<T extends string | number> {
   value: T
   label: ReactNode
+  /** Shown after the label in an `InlineSelect`'s list, unless it says the same. */
   hint?: string
 }
 
@@ -54,6 +55,10 @@ export function InlineSelect<T extends string>({
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value} className="text-[13px]">
             {o.label}
+            {/* The trigger repeats what the chosen item holds, and has room for the label only. */}
+            {o.hint && o.hint !== o.label && (
+              <span className="text-muted-foreground in-data-[slot=select-value]:hidden">{o.hint}</span>
+            )}
           </SelectItem>
         ))}
       </SelectContent>

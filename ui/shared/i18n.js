@@ -646,10 +646,26 @@ export function detectUiLang(langs) {
   }
   return "en";
 }
-export const LANGS = { en: "English", ja: "日本語", ko: "한국어", zh: "中文", es: "Español", fr: "Français", de: "Deutsch", it: "Italiano", pt: "Português", ru: "Русский", vi: "Tiếng Việt", th: "ไทย", id: "Indonesia", ar: "العربية", hi: "हिन्दी", nl: "Nederlands", pl: "Polski" };
-// PLaMo 3 Translate has no plain "zh" target, only Simplified ("zh-hans") and Traditional ("zh-hant").
-// The input-language list keeps "zh" because Whisper only knows that code.
-export const TARGET_LANGS = Object.fromEntries(Object.entries(LANGS).flatMap(([k, v]) => (k === "zh" ? [["zh-hant", "中文（繁體）"], ["zh-hans", "中文（简体）"]] : [[k, v]])));
+/** The languages the lists keep at the top. Every language is under its own name. */
+export const COMMON_LANGS = { en: "English", ja: "日本語", ko: "한국어", zh: "中文", es: "Español", fr: "Français", de: "Deutsch", it: "Italiano", pt: "Português", ru: "Русский", vi: "Tiếng Việt", th: "ไทย", id: "Indonesia", ar: "العربية", hi: "हिन्दी", nl: "Nederlands", pl: "Polski" };
+/** The languages speech is recognized in: all that whisper.cpp knows (it has Javanese as "jw"). */
+export const LANGS = {
+  ...COMMON_LANGS,
+  af: "Afrikaans", sq: "Shqip", am: "አማርኛ", hy: "Հայերեն", as: "অসমীয়া", az: "Azərbaycan", bn: "বাংলা", ba: "Башҡорт", eu: "Euskara", be: "Беларуская", bs: "Bosanski", br: "Brezhoneg",
+  bg: "Български", my: "မြန်မာ", yue: "粵語", ca: "Català", hr: "Hrvatski", cs: "Čeština", da: "Dansk", et: "Eesti", fo: "Føroyskt", tl: "Filipino", fi: "Suomi", gl: "Galego", ka: "ქართული",
+  el: "Ελληνικά", gu: "ગુજરાતી", ht: "Kreyòl ayisyen", ha: "Hausa", haw: "ʻŌlelo Hawaiʻi", he: "עברית", hu: "Magyar", is: "Íslenska", jv: "Jawa", kn: "ಕನ್ನಡ", kk: "Қазақ тілі", km: "ខ្មែរ",
+  lo: "ລາວ", la: "Latina", lv: "Latviešu", ln: "Lingála", lt: "Lietuvių", lb: "Lëtzebuergesch", mk: "Македонски", mg: "Malagasy", ms: "Melayu", ml: "മലയാളം", mt: "Malti", mi: "Māori", mr: "मराठी",
+  mn: "Монгол", ne: "नेपाली", no: "Norsk", nn: "Norsk nynorsk", oc: "Occitan", ps: "پښتو", fa: "فارسی", pa: "ਪੰਜਾਬੀ", ro: "Română", sa: "संस्कृत भाषा", sr: "Српски", sn: "ChiShona", sd: "سنڌي",
+  si: "සිංහල", sk: "Slovenčina", sl: "Slovenščina", so: "Soomaali", su: "Basa Sunda", sw: "Kiswahili", sv: "Svenska", tg: "Тоҷикӣ", ta: "தமிழ்", tt: "Татар", te: "తెలుగు", bo: "བོད་སྐད་",
+  tr: "Türkçe", tk: "Türkmen dili", uk: "Українська", ur: "اردو", uz: "O‘zbek", cy: "Cymraeg", yi: "ייִדיש", yo: "Èdè Yorùbá",
+};
+/** The languages to translate into: those, and the ones only a translation model knows. `language` in crates/core/src/chat.rs has their English names.
+ *  PLaMo 3 Translate has no plain "zh" target, only Simplified ("zh-hans") and Traditional ("zh-hant").
+ *  The input-language list keeps "zh" because Whisper only knows that code. */
+export const TARGET_LANGS = {
+  ...Object.fromEntries(Object.entries(LANGS).flatMap(([k, v]) => (k === "zh" ? [["zh-hant", "中文（繁體）"], ["zh-hans", "中文（简体）"]] : [[k, v]]))),
+  ceb: "Cebuano", ckb: "کوردیی ناوەندی", eo: "Esperanto", ga: "Gaeilge", "kk-arab": "قازاق ءتىلى", ku: "Kurdî", ky: "Кыргызча", "mn-mong": "Монгол (монгол бичиг)", or: "ଓଡ଼ିଆ", gd: "Gàidhlig", ug: "ئۇيغۇرچە", war: "Winaray",
+};
 
 /** The language a caption is translated into, by the session's rule (`translate` in crates/core/src/session.rs):
  *  the target, or the fallback when the speech is already in the target's language. Text tagged with its

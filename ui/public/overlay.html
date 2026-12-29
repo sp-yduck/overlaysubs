@@ -19,6 +19,8 @@
   #lines::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.75); }
   .cap { align-self: var(--cap-align, center); max-width: 100%; text-align: var(--align, center); padding: 4px 14px; border-radius: 8px; background: var(--cap-bg, rgba(0,0,0,0.55)); color: var(--fg, #fff); font-size: var(--size, 28px); font-weight: var(--weight, 400); line-height: var(--line-height, 1.3); text-shadow: 0 1px 3px #000; }
   .cap .src { display: block; font-size: var(--src-size, 17px); color: var(--src-color, #cfd6e2); font-weight: 400; }
+  /* Written from right to left (also in src/index.css), each text by its own language. */
+  :lang(ar), :lang(ckb), :lang(fa), :lang(he), :lang(kk-arab), :lang(ps), :lang(sd), :lang(ug), :lang(ur), :lang(yi) { direction: rtl; unicode-bidi: isolate; }
   .cap.partial .tr, .cap.streaming .tr { opacity: 0.6; }
   /* Speaker colors (diarize builds): a speaker's caption carries spk and --spk (SPEAKER_COLORS in overlay-config.js),
      and its original and translation take that color. */

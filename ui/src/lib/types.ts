@@ -23,7 +23,7 @@ export interface ModelDef {
   default_for: Tier[]
   /** Absent for the kind's original engine (whisper.cpp, PLaMo's PFML3 prompt). */
   engine?: { type: string }
-  /** The languages the model handles, as base codes; absent for every language. */
+  /** The languages the model handles, as the app's codes ("zh" for both Chinese scripts); absent for every language. */
   langs?: string[]
   /** A license the terms of use do not name. */
   license?: { name: string; url: string }

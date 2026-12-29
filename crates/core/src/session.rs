@@ -35,11 +35,23 @@ impl Transcript {
         }
         Self { text: text.to_string(), lang, word_ends }
     }
+
+    /// Adds the transcript of the speech from sample `at` on.
+    pub fn append(&mut self, rest: Transcript, at: usize) {
+        if self.text.is_empty() {
+            self.lang = rest.lang;
+        } else if !rest.text.is_empty() && !unspaced(&self.lang) {
+            self.text.push(' ');
+        }
+        let lead = self.text.len();
+        self.word_ends.extend(rest.word_ends.into_iter().map(|(o, end)| (lead + o, at + end)));
+        self.text.push_str(&rest.text);
+    }
 }
 
 /// Languages written without spaces between words: every token a recognizer gives ends a word.
 pub fn unspaced(lang: &str) -> bool {
-    matches!(lang, "ja" | "zh" | "yue" | "th" | "lo" | "km" | "my")
+    matches!(lang, "ja" | "zh" | "yue" | "th" | "lo" | "km" | "my" | "bo")
 }
 
 /// Kana or a CJK ideograph, which Japanese and Chinese write without spaces.
@@ -49,7 +61,7 @@ fn unspaced_char(c: char) -> bool {
 
 /// Byte offsets where words end: before a space or the end and, as Japanese and Chinese have no spaces,
 /// before every kana or CJK ideograph.
-/// shortcut: kana and CJK ideographs only; add ranges if Thai, Lao, Khmer or Burmese captions repeat words.
+/// shortcut: kana and CJK ideographs only; add ranges if Thai, Lao, Khmer, Burmese or Tibetan captions repeat words.
 fn word_ends(text: &str) -> impl Iterator<Item = usize> + '_ {
     text.char_indices().filter_map(move |(i, c)| {
         let e = i + c.len_utf8();
@@ -195,8 +207,17 @@ pub fn has_words(text: &str) -> bool {
     text.chars().any(char::is_alphanumeric)
 }
 
+/// The marks that end a sentence before a space or the end of the text: Latin's, and the question marks and full stops
+/// of the Arabic, Indic, Armenian, Ethiopic, Khmer, Burmese and Tibetan scripts.
+const STOPS: [char; 14] = ['.', '?', '!', '…', '؟', '۔', '।', '॥', '։', '።', '፧', '។', '။', '།'];
+
+/// Any of `STOPS`, or a full-width mark, which needs no space after it.
+fn is_stop(c: char) -> bool {
+    STOPS.contains(&c) || matches!(c, '。' | '？' | '！')
+}
+
 pub fn ends_sentence(text: &str) -> bool {
-    text.trim_end().trim_end_matches(['"', '\'', '」', '』', ')', '）', '”', '’']).ends_with(['.', '?', '!', '。', '？', '！', '…'])
+    text.trim_end().trim_end_matches(['"', '\'', '」', '』', ')', '）', '”', '’']).ends_with(is_stop)
 }
 
 /// Ends `text` with a full stop unless it already ends a sentence.
@@ -204,10 +225,13 @@ pub fn ends_sentence(text: &str) -> bool {
 /// a prompt without punctuation makes it stop punctuating (measured on Korean speech).
 pub fn punctuate(text: &str, lang: &str) -> String {
     // A comma before a pause would leave "、。".
-    let text = text.trim_end_matches([',', '、', '，']);
+    let text = text.trim_end_matches([',', '、', '，', '،', '፣', '၊']);
     match (ends_sentence(text), lang) {
         (true, _) => text.to_string(),
-        (false, "ja" | "zh") => format!("{text}。"),
+        // shortcut: Greek asks with ";", which elsewhere is no sentence end, so a question stays with the sentence after
+        // it; pass the language to `split_sentences` and `sentence_bounds` if those captions get too long.
+        (false, "el") if text.ends_with(';') => text.to_string(),
+        (false, "ja" | "zh" | "yue") => format!("{text}。"),
         _ => format!("{text}."),
     }
 }
@@ -230,9 +254,9 @@ pub fn split_sentences(text: &str) -> Vec<String> {
         let boundary = match c {
             '。' | '？' | '！' => !next.is_some_and(|n| closers.contains(&n) || matches!(n, '。' | '？' | '！')),
             _ if ends_unspaced(i.checked_sub(1).map(|p| chars[p]), c, next) => true,
-            '.' | '?' | '!' | '…' => next.is_some_and(char::is_whitespace),
+            c if STOPS.contains(&c) => next.is_some_and(char::is_whitespace),
             // A quote is part of the sentence when the text goes on right after it (「いいね！」と言った).
-            c if closers.contains(&c) => cur.trim_end_matches(closers).ends_with(['.', '?', '!', '。', '？', '！', '…']) && next.is_some_and(char::is_whitespace),
+            c if closers.contains(&c) => cur.trim_end_matches(closers).ends_with(is_stop) && next.is_some_and(char::is_whitespace),
             _ => false,
         };
         if boundary && cur.trim().chars().count() >= MIN_SENTENCE_CHARS {
@@ -260,7 +284,7 @@ fn sentence_bounds(text: &str) -> Vec<usize> {
     let mut out = vec![];
     for (i, &(_, c)) in chars.iter().enumerate() {
         let full = matches!(c, '。' | '？' | '！') || ends_unspaced(i.checked_sub(1).map(|p| chars[p].1), c, chars.get(i + 1).map(|n| n.1));
-        if !full && !matches!(c, '.' | '?' | '!' | '…') {
+        if !full && !STOPS.contains(&c) {
             continue;
         }
         let mut j = i + 1;
@@ -844,6 +868,7 @@ mod tests {
         assert_eq!(strip_overlap("そうです。", "「ありがとう」と言った"), 0, "a quote opens, nothing is repeated");
         assert_eq!(sentence_bounds("Hi. U.S. then 3.5? Yes!"), vec![3, 8, 18, 23]);
         assert_eq!(sentence_bounds("そうですか?はい"), vec![16]);
+        assert_eq!(sentence_bounds("خوبی؟ بله."), vec![10, 18]);
     }
 
     #[test]
@@ -865,7 +890,7 @@ mod tests {
 
     #[test]
     fn sentence_splitting() {
-        let cases: [(&str, &[&str]); 9] = [
+        let cases: [(&str, &[&str]); 11] = [
             ("ちゃんと聞き取れてますか?ちゃんと聞こえてるの?", &["ちゃんと聞き取れてますか?", "ちゃんと聞こえてるの?"]),
             ("さっき見つけたYahoo!ニュースの記事です。", &["さっき見つけたYahoo!ニュースの記事です。"]),
             ("오늘 날씨가 정말 좋아서 산책하고 싶어. 그럼 같이 공원에 가 볼까?", &["오늘 날씨가 정말 좋아서 산책하고 싶어.", "그럼 같이 공원에 가 볼까?"]),
@@ -875,6 +900,8 @@ mod tests {
             ("It costs 1.5 dollars per item today.", &["It costs 1.5 dollars per item today."]),
             ("그게.. 다시 설명해 줄게.", &["그게.. 다시 설명해 줄게."]),
             ("I think we should go now. Okay.", &["I think we should go now. Okay."]),
+            ("دیشب به ایستگاه رفتی؟ برادرم آنجا بود.", &["دیشب به ایستگاه رفتی؟", "برادرم آنجا بود."]),
+            ("मैं कल स्टेशन गया था। वहाँ बहुत भीड़ थी।", &["मैं कल स्टेशन गया था।", "वहाँ बहुत भीड़ थी।"]),
         ];
         for (text, want) in cases {
             assert_eq!(split_sentences(text), want, "{text}");
@@ -931,13 +958,13 @@ mod tests {
 
     #[test]
     fn sentence_end_detection() {
-        for t in ["Hi.", "本当？", "いいね！」", "そうです。 ", "Really?\""] {
+        for t in ["Hi.", "本当？", "いいね！」", "そうです。 ", "Really?\"", "چطوری؟", "ठीक है।"] {
             assert!(ends_sentence(t), "{t}");
         }
         for t in ["So when", "그래서", "1,000"] {
             assert!(!ends_sentence(t), "{t}");
         }
-        for (t, lang, want) in [("그래서", "ko", "그래서."), ("Hi!", "en", "Hi!"), ("そうです", "ja", "そうです。"), ("本当？", "ja", "本当？"), ("それで、", "ja", "それで。"), ("Well,", "en", "Well.")] {
+        for (t, lang, want) in [("그래서", "ko", "그래서."), ("Hi!", "en", "Hi!"), ("そうです", "ja", "そうです。"), ("本当？", "ja", "本当？"), ("それで、", "ja", "それで。"), ("Well,", "en", "Well."), ("حالت چطوره؟", "fa", "حالت چطوره؟"), ("خب،", "fa", "خب."), ("Τι κάνεις;", "el", "Τι κάνεις;"), ("好呀", "yue", "好呀。")] {
             assert_eq!(punctuate(t, lang), want);
         }
         for (t, words) in [("…", false), ("...", false), ("", false), (" 。", false), ("でも…", true), ("그래서", true), ("1", true)] {
@@ -1171,5 +1198,19 @@ mod tests {
         let itn = Transcript::from_tokens("3時", &tokens(&["三", "時"]), &[0.0, 0.3], "ja".into(), SEC);
         assert_eq!((itn.text.as_str(), itn.word_ends.len()), ("3時", 0));
         assert!(Transcript::from_tokens("今日", &tokens(&["今", "日"]), &[], "ja".into(), SEC).word_ends.is_empty());
+    }
+
+    #[test]
+    fn a_transcript_goes_on_with_the_speech_after_it() {
+        let part = |text: &str, lang: &str, ends: &[(usize, usize)]| Transcript { text: text.into(), lang: lang.into(), word_ends: ends.to_vec() };
+        let mut te = part("ab cd", "te", &[(2, 100), (5, 200)]);
+        te.append(part("ef", "te", &[(2, 50)]), 200);
+        te.append(part("", "te", &[]), 250);
+        assert_eq!((te.text.as_str(), te.word_ends), ("ab cd ef", vec![(2, 100), (5, 200), (8, 250)]));
+        // No speech at first (whisper.cpp calls it English), and no space where the language has none.
+        let mut km = part("", "en", &[]);
+        km.append(part("ab", "km", &[]), 0);
+        km.append(part("cd", "km", &[]), 0);
+        assert_eq!((km.text.as_str(), km.lang.as_str()), ("abcd", "km"));
     }
 }
