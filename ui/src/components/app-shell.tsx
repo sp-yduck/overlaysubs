@@ -57,7 +57,7 @@ const PAGES: Record<Page, React.ComponentType> = {
 export function AppShell() {
   const { i18n, page, setPage, snapshot, commit, setOverlayVisible, run, busy } = useStore()
   const { t } = i18n
-  const { ready } = setupState(snapshot)
+  const { ready, translating } = setupState(snapshot)
   const Page = PAGES[page]
   const running = snapshot.running
   const startBusy = busy.has("toggle")
@@ -143,18 +143,19 @@ export function AppShell() {
                 <span className="block">
                   <Button
                     variant={running ? "destructive" : "default"}
-                    disabled={!ready || startBusy}
+                    // Turning translation on can leave the setup unfinished while captions run: Stop still works.
+                    disabled={(!ready && !running) || startBusy}
                     aria-keyshortcuts={ariaHotkey(snapshot.settings.hotkey) || undefined}
                     className="h-9 w-full justify-center gap-2 px-4 text-[13px] font-semibold"
                     onClick={() => void run("toggle", () => invoke(running ? "stop" : "start"))}
                   >
                     {running ? <CircleStop className="size-4" /> : <Play className="size-4 fill-current" />}
-                    {running ? t("stop") : t("start")}
+                    {t(running ? (translating ? "stop" : "stop_transcribing") : translating ? "start" : "start_transcribing")}
                   </Button>
                 </span>
               </TooltipTrigger>
               <TooltipContent side="right">
-                {ready ? (
+                {ready || running ? (
                   <span className="inline-flex items-center gap-1.5">
                     {t("hotkey")}
                     <Kbd>{prettyHotkey(snapshot.settings.hotkey)}</Kbd>
@@ -172,7 +173,7 @@ export function AppShell() {
                     <span className="absolute inline-flex size-full animate-ping rounded-full bg-live opacity-70" />
                     <span className="relative inline-flex size-1.5 rounded-full bg-live" />
                   </span>
-                  {t("live")}
+                  {t(translating ? "live" : "live_transcribing")}
                 </span>
               ) : (
                 <span className="inline-flex shrink-0 items-center gap-1.5">

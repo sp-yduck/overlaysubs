@@ -150,6 +150,8 @@ impl Settings {
 /// on every launch.
 #[derive(PartialEq, Eq)]
 struct EngineConfig {
+    /// Off: no translator is loaded.
+    translate: bool,
     ids: Selection,
     asr_gpu: bool,
     gpu_layers: u32,
@@ -171,6 +173,15 @@ struct Engines {
     vad: PathBuf,
 }
 
+/// Takes the translator's place while translation is off.
+struct NoTranslator;
+
+impl Translator for NoTranslator {
+    fn translate(&mut self, _: &overlaysubs_core::pfml::TranslateRequest, _: &mut dyn FnMut(&str)) -> Result<String, String> {
+        Ok(String::new())
+    }
+}
+
 struct Running {
     _capture: capture::Capture,
     stop_tx: mpsc::Sender<()>,
@@ -186,6 +197,8 @@ struct App {
     /// that edits made on the Translate page apply without stopping and starting again.
     settings: Arc<Mutex<Settings>>,
     engines: Arc<Mutex<Option<Engines>>>,
+    /// The loaded engines translate. Kept apart from them because a session holds their lock while it works.
+    translator_loaded: AtomicBool,
     running: Mutex<Option<Running>>,
     history: Arc<Mutex<Vec<Entry>>>,
     /// Transient: the overlay starts hidden and is not persisted across launches.
@@ -232,10 +245,10 @@ const SOURCE_FILES: &[browser_source::File] = &[
 ];
 
 /// Starts, moves or stops the browser source server to match the settings, and sends it the appearance.
-/// Only what the overlay draws with leaves the app: its settings, and the target languages so each line can be
-/// tagged with its language. The rest (folders, glossary) is not its business.
+/// Only what the overlay draws with leaves the app: its settings, whether translation is on (for the preview), and
+/// the target languages so each line can be tagged with its language. The rest (folders, glossary) is not its business.
 fn sync_browser_source(st: &App, s: &Settings) -> Result<(), String> {
-    let session = serde_json::json!({ "target_lang": s.session.target_lang, "alt_target_lang": s.session.alt_target_lang });
+    let session = serde_json::json!({ "translate": s.session.translate, "target_lang": s.session.target_lang, "alt_target_lang": s.session.alt_target_lang });
     st.source_hub.set_settings(serde_json::json!({ "overlay": s.overlay, "ui_lang": s.ui_lang, "session": session }).to_string());
     let mut server = st.source_server.lock().unwrap();
     if !s.browser_source {
@@ -298,6 +311,8 @@ struct Snapshot {
     registry: Registry,
     downloaded: Vec<String>,
     running: bool,
+    /// Captions run without a translator, so turning translation on takes effect at the next start.
+    running_without_translator: bool,
     overlay_visible: bool,
     models_dir: PathBuf,
     /// `std::env::consts::OS`; the UI needs it because macOS system audio is captured as a
@@ -320,10 +335,12 @@ fn snapshot(app: AppHandle, st: State<App>) -> Result<Snapshot, String> {
     let registry = registry(&app)?;
     let dir = models_dir(&app, &settings);
     let downloaded = registry.models.iter().filter(|m| download::installed(m, &dir)).map(|m| m.id.clone()).collect();
+    let running = st.running.lock().unwrap().is_some();
     Ok(Snapshot {
         asr_api_configured: cloud_api::key(cloud_api::ApiKind::Asr, &settings.asr_api_base_url).ok().flatten().is_some(),
         translator_api_configured: cloud_api::key(cloud_api::ApiKind::Translator, &settings.translator_api_base_url).ok().flatten().is_some(),
-        running: st.running.lock().unwrap().is_some(),
+        running,
+        running_without_translator: running && !st.translator_loaded.load(Ordering::Relaxed),
         overlay_visible: st.overlay_visible.load(Ordering::Relaxed),
         terms_accepted: terms_accepted(&app),
         settings,
@@ -521,19 +538,21 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
     let s = st.settings.lock().unwrap().clone();
     let mut sel = s.selection.clone().unwrap_or_else(|| Selection { asr: String::new(), translator: String::new(), vad: String::new() });
     if s.asr_backend == Backend::Local && sel.asr.is_empty() { return Err("E_MODELS_REQUIRED|speech recognition".into()); }
-    if s.translator_backend == Backend::Local && sel.translator.is_empty() { return Err("E_MODELS_REQUIRED|translation".into()); }
+    let translate = s.session.translate;
+    if translate && s.translator_backend == Backend::Local && sel.translator.is_empty() { return Err("E_MODELS_REQUIRED|translation".into()); }
     if sel.vad.is_empty() { return Err("E_VAD_REQUIRED|".into()); }
     let asr_api_key = if s.asr_backend == Backend::Cloud { Some(cloud_api::key(cloud_api::ApiKind::Asr, &s.asr_api_base_url)?.ok_or("E_CLOUD_KEY_REQUIRED|asr")?) } else { None };
-    let translator_api_key = if s.translator_backend == Backend::Cloud { Some(cloud_api::key(cloud_api::ApiKind::Translator, &s.translator_api_base_url)?.ok_or("E_CLOUD_KEY_REQUIRED|translator")?) } else { None };
-    // A cloud stage uses no local model: deleting the selected one must not unload the engines.
+    let translator_api_key = if translate && s.translator_backend == Backend::Cloud { Some(cloud_api::key(cloud_api::ApiKind::Translator, &s.translator_api_base_url)?.ok_or("E_CLOUD_KEY_REQUIRED|translator")?) } else { None };
+    // A cloud stage, or translation that is off, uses no local model: deleting the selected one must not unload the engines.
     if asr_api_key.is_some() { sel.asr.clear(); }
-    if translator_api_key.is_some() { sel.translator.clear(); }
+    if translator_api_key.is_some() || !translate { sel.translator.clear(); }
     let gpu = gpu_available(app);
     let cfg = EngineConfig {
+        translate,
         ids: sel,
         asr_gpu: asr_api_key.is_none() && s.asr_device.uses_gpu(gpu),
         // llama.cpp takes a layer count rather than a flag: all layers on the GPU, or none.
-        gpu_layers: if translator_api_key.is_none() && s.translator_device.uses_gpu(gpu) { 999 } else { 0 },
+        gpu_layers: if translate && translator_api_key.is_none() && s.translator_device.uses_gpu(gpu) { 999 } else { 0 },
         asr_backend: s.asr_backend,
         translator_backend: s.translator_backend,
         asr_api_base_url: s.asr_api_base_url.clone(),
@@ -553,6 +572,7 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
     log::info!("loading models {:?}, asr {:?}, translator {:?}, asr_gpu {}, gpu_layers {}", cfg.ids, cfg.asr_backend, cfg.translator_backend, cfg.asr_gpu, cfg.gpu_layers);
     let (asr, mt, vad) = load_engines(app, &s, &cfg, asr_api_key, translator_api_key)?;
     log::info!("models loaded");
+    st.translator_loaded.store(translate, Ordering::Relaxed);
     *eng = Some(Engines { cfg, asr, mt, vad });
     Ok(())
 }
@@ -563,7 +583,7 @@ fn ensure_engines(app: &AppHandle, st: &App) -> Result<(), String> {
 /// the one that failed: the first engine may already hold a GPU context on the backend that just
 /// failed, and a half-GPU/half-CPU pair is harder to reason about than the documented CPU setup.
 /// Each stage runs on the engine `models.json` gives its model (`engine::load_asr` / `load_translator`), or
-/// in the cloud when it has an API key here; a cloud stage needs no downloaded model.
+/// in the cloud when it has an API key here; a cloud stage needs no downloaded model, nor does translation that is off.
 fn load_engines(app: &AppHandle, s: &Settings, cfg: &EngineConfig, asr_api_key: Option<String>, translator_api_key: Option<String>) -> Result<(Box<dyn Asr>, Box<dyn Translator>, PathBuf), String> {
     let reg = registry(app)?;
     let dir = models_dir(app, s);
@@ -576,6 +596,7 @@ fn load_engines(app: &AppHandle, s: &Settings, cfg: &EngineConfig, asr_api_key: 
             Some(key) => Box::new(cloud_api::OpenAiAsr::new(&cfg.asr_api_base_url, &cfg.asr_api_model, key.clone())?),
         };
         let mt: Box<dyn Translator> = match &translator_api_key {
+            _ if !cfg.translate => Box::new(NoTranslator),
             None => engine::load_translator(model(&cfg.ids.translator)?, &dir, gpu_layers, threads)?,
             Some(key) => Box::new(cloud_api::OpenAiTranslator::new(&cfg.translator_api_base_url, &cfg.translator_api_model, key.clone())?),
         };
@@ -725,6 +746,8 @@ fn start(app: AppHandle, st: State<App>) -> Result<(), String> {
                 if e.cfg.asr_backend == Backend::Cloud && !ev.is_final() {
                     continue;
                 }
+                // Turned on while the loaded engines have no translator: it waits for the next start.
+                session.cfg.translate &= e.cfg.translate;
                 let (asr, mt) = (e.asr.as_mut(), e.mt.as_mut());
                 if let Err(err) = session.handle(ev, asr, mt, &mut emit) {
                     report(&emit_app, err);

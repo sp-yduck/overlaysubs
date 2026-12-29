@@ -104,6 +104,8 @@ pub trait Translator: Send {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SessionConfig {
+    /// Off: captions are the recognized text, and the translator is not used.
+    pub translate: bool,
     pub source_lang: Option<String>,
     #[serde(deserialize_with = "target_code")]
     pub target_lang: String,
@@ -125,7 +127,7 @@ fn target_code<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Erro
 
 impl Default for SessionConfig {
     fn default() -> Self {
-        Self { source_lang: None, target_lang: "en".into(), alt_target_lang: "ja".into(), form: None, use_context: true, glossary: vec![], topic: String::new() }
+        Self { translate: true, source_lang: None, target_lang: "en".into(), alt_target_lang: "ja".into(), form: None, use_context: true, glossary: vec![], topic: String::new() }
     }
 }
 
@@ -143,7 +145,8 @@ pub struct Caption {
     pub stage: Stage,
     pub lang: String,
     pub source: String,
-    pub translation: String,
+    /// None when translation is off.
+    pub translation: Option<String>,
     /// Who said it (0, 1, …) when speakers are told apart; on a draft, the speaker so far.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speaker: Option<u32>,
@@ -316,7 +319,7 @@ fn stable_head(prev: &str, now: &str, word_ends: &[(usize, usize)]) -> Option<(u
 pub struct Session {
     pub cfg: SessionConfig,
     pub entries: Vec<Entry>,
-    history: Vec<(String, String)>,
+    history: Vec<(String, Option<String>)>,
     next_id: u64,
     pos_ms: u64,
     /// Commit sentences before the endpointer's final (see `handle`). On by default.
@@ -502,7 +505,7 @@ impl Session {
             return Ok(());
         }
         let translation = self.translate(&text, &t.lang, mt, &mut |_| {})?;
-        if has_words(&translation) {
+        if translation.as_deref().is_none_or(has_words) {
             let speaker = self.draft_speaker(&pcm[draft_from.min(pcm.len())..]);
             let color = speaker.and_then(|s| self.speakers.color(s));
             emit(Caption { id: self.next_id, stage: Stage::Partial, lang: t.lang, source: text, translation, speaker, color });
@@ -607,12 +610,18 @@ impl Session {
         self.committed
     }
 
-    fn translate(&self, text: &str, lang: &str, mt: &mut dyn Translator, on_piece: &mut dyn FnMut(&str)) -> Result<String, String> {
+    /// None when translation is off.
+    fn translate(&self, text: &str, lang: &str, mt: &mut dyn Translator, on_piece: &mut dyn FnMut(&str)) -> Result<Option<String>, String> {
+        if !self.cfg.translate {
+            return Ok(None);
+        }
         // Whisper reports "zh" while PLaMo's target codes are "zh-hans" / "zh-hant", so compare the base language.
         let base = |code: &str| code.split('-').next().unwrap_or(code).to_string();
         let target = if base(lang) == base(&self.cfg.target_lang) { &self.cfg.alt_target_lang } else { &self.cfg.target_lang };
         // Only matching entries, so a long glossary neither bloats the prompt nor leaks unrelated terms.
         let glossary: Vec<_> = self.cfg.glossary.iter().filter(|(s, _)| text.contains(s.as_str())).cloned().collect();
+        // What was said while translation was off has no translation to learn from.
+        let history: Vec<_> = self.history.iter().filter_map(|(s, t)| Some((s.clone(), t.clone()?))).collect();
         let req = TranslateRequest {
             text,
             // PLaMo has no plain "zh" code, and Whisper cannot tell Simplified from Traditional; let PLaMo detect it,
@@ -621,10 +630,10 @@ impl Session {
             target_lang: target,
             form: if target == "ja" { self.cfg.form } else { None },
             context: Some(&self.cfg.topic),
-            history: if self.cfg.use_context { &self.history } else { &[] },
+            history: if self.cfg.use_context { &history } else { &[] },
             glossary: &glossary,
         };
-        Ok(mt.translate(&req, on_piece)?.trim().to_string())
+        Ok(Some(mt.translate(&req, on_piece)?.trim().to_string()))
     }
 
     /// One caption per sentence: the first replaces the draft (same id), the rest follow with new ids.
@@ -652,11 +661,11 @@ impl Session {
             done += source.chars().count();
             let to = start_ms + span * done as u64 / total as u64;
             let color = speaker.and_then(|s| self.speakers.color(s));
-            let mut cap = Caption { id: self.next_id, stage: Stage::Streaming, lang: lang.clone(), source, translation: String::new(), speaker, color };
+            let mut cap = Caption { id: self.next_id, stage: Stage::Streaming, lang: lang.clone(), source, translation: None, speaker, color };
             let mut acc = String::new();
             cap.translation = self.translate(&cap.source, &cap.lang, mt, &mut |piece| {
                 acc.push_str(piece);
-                emit(Caption { translation: acc.clone(), ..cap.clone() });
+                emit(Caption { translation: Some(acc.clone()), ..cap.clone() });
             })?;
             cap.stage = Stage::Final;
             emit(cap.clone());
@@ -722,7 +731,7 @@ mod tests {
         }
         let stages: Vec<_> = caps.iter().map(|c| c.stage).collect();
         assert_eq!(stages, [Stage::Streaming, Stage::Streaming, Stage::Final, Stage::Streaming, Stage::Streaming, Stage::Final]);
-        assert_eq!(caps[1].translation, "訳文");
+        assert_eq!(caps[1].translation.as_deref(), Some("訳文"));
         assert!(mt.0[0].starts_with("en>ja h0") && mt.0[1].starts_with("ja>en h1"), "hallucination dropped; English speech is already the target so it goes to the alternate language, Japanese speech to the target, with context: {:?}", mt.0);
         assert_eq!(s.entries.len(), 2);
     }
@@ -743,7 +752,7 @@ mod tests {
         let mut caps = vec![];
         s.handle(Event::Partial { pcm: vec![0.0; SEC], start: 0 }, &mut asr(vec!["Hello"]), &mut FakeMt(vec![]), &mut |c| caps.push(c)).unwrap();
         assert_eq!(caps.len(), 1, "no caption with an empty translation, which would blank the previous draft");
-        assert!(caps[0].source == "Hello" && caps[0].translation == "訳文" && caps[0].stage == Stage::Partial);
+        assert!(caps[0].source == "Hello" && caps[0].translation.as_deref() == Some("訳文") && caps[0].stage == Stage::Partial);
         assert!(s.entries.is_empty());
     }
 
@@ -764,8 +773,27 @@ mod tests {
         for _ in 0..3 {
             s.handle(Event::Partial { pcm: vec![0.0; SEC], start: 0 }, &mut a, &mut mt, &mut |c| caps.push(c)).unwrap();
         }
-        let shown: Vec<_> = caps.iter().map(|c| c.translation.as_str()).collect();
+        let shown: Vec<_> = caps.iter().filter_map(|c| c.translation.as_deref()).collect();
         assert_eq!(shown, ["それで"], "a draft of only \"…\" or nothing would replace the readable one");
+    }
+
+    #[test]
+    fn without_translation_captions_are_the_recognized_text() {
+        assert!(serde_json::from_str::<SessionConfig>("{}").unwrap().translate, "settings saved before this option existed keep translating");
+        let mut s = Session::new(SessionConfig { translate: false, ..Default::default() });
+        let (mut a, mut mt, mut caps) = (asr(vec!["Hello", "Hello there.", "How are you?", "I am fine."]), FakeMt(vec![]), vec![]);
+        s.handle(Event::Partial { pcm: vec![0.0; SEC], start: 0 }, &mut a, &mut mt, &mut |c| caps.push(c)).unwrap();
+        fin(&mut s, &mut a, &mut mt, &mut caps);
+        fin(&mut s, &mut a, &mut mt, &mut caps);
+        let shown: Vec<_> = caps.iter().map(|c| (c.id, c.stage, c.source.as_str(), c.translation.as_deref())).collect();
+        assert_eq!(shown, [(0, Stage::Partial, "Hello", None), (0, Stage::Final, "Hello there.", None), (1, Stage::Final, "How are you?", None)]);
+        assert!(s.entries.len() == 2 && s.entries.iter().all(|e| e.translation.is_none()));
+        assert!(mt.0.is_empty(), "the translator is not used: {:?}", mt.0);
+        assert_eq!(a.1[2], "Hello there.", "the recognizer still gets the previous sentence");
+
+        s.cfg.translate = true;
+        fin(&mut s, &mut a, &mut mt, &mut caps);
+        assert!(mt.0[0].starts_with("en>ja h0 I am fine."), "turned back on, without the untranslated sentences as context: {:?}", mt.0);
     }
 
     #[test]

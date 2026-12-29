@@ -1,16 +1,25 @@
 import type { ModelDef, Snapshot } from "./types"
 
-/** The three models a session needs; the speaker models are optional and ship with the app. */
+/** The three models a session needs (no translator while translation is off); the speaker models are optional and ship
+ *  with the app. */
 export function setupState(snapshot: Snapshot) {
   const sel = snapshot.settings.selection
   const s = snapshot.settings
+  const { translate } = s.session
   const missing = sel
-    ? [sel.vad, ...(s.asr_backend === "cloud" ? [] : [sel.asr]), ...(s.translator_backend === "cloud" ? [] : [sel.translator])].filter((id) => !snapshot.downloaded.includes(id))
+    ? [sel.vad, ...(s.asr_backend === "cloud" ? [] : [sel.asr]), ...(!translate || s.translator_backend === "cloud" ? [] : [sel.translator])].filter((id) => !snapshot.downloaded.includes(id))
     : []
   const cloudMissing =
     (s.asr_backend === "cloud" && !snapshot.asr_api_configured) ||
-    (s.translator_backend === "cloud" && !snapshot.translator_api_configured)
-  return { selected: sel, missing, cloudMissing, ready: !!sel && missing.length === 0 && !cloudMissing }
+    (translate && s.translator_backend === "cloud" && !snapshot.translator_api_configured)
+  return {
+    selected: sel,
+    missing,
+    cloudMissing,
+    ready: !!sel && missing.length === 0 && !cloudMissing,
+    /** What the captions do, running or once started: translate, or only transcribe. */
+    translating: translate && !snapshot.running_without_translator,
+  }
 }
 
 export function modelById(snapshot: Snapshot, id: string) {

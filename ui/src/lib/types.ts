@@ -47,6 +47,7 @@ export interface Source {
 }
 
 export interface SessionConfig {
+  translate: boolean
   source_lang: string | null
   target_lang: string
   alt_target_lang: string
@@ -141,6 +142,8 @@ export interface Snapshot {
   registry: Registry
   downloaded: string[]
   running: boolean
+  /** Captions run without a translator, so turning translation on takes effect at the next start. */
+  running_without_translator?: boolean
   overlay_visible: boolean
   models_dir: string
   /** `std::env::consts::OS`. */
@@ -158,7 +161,8 @@ export interface Entry {
   end_ms: number
   lang: string
   source: string
-  translation: string
+  /** null when translation was off. */
+  translation: string | null
   speaker?: number
 }
 
@@ -187,7 +191,8 @@ export interface Caption {
   stage: Stage
   lang: string
   source: string
-  translation: string
+  /** null when translation is off. */
+  translation: string | null
   speaker?: number
   color?: number
 }

@@ -21,6 +21,7 @@ const snapshot: Snapshot = {
     selection: { vad: "vad", asr: "asr", translator: "translator" },
     source: { kind: "app", device: "saved.exe" },
     session: {
+      translate: true,
       source_lang: null,
       target_lang: "en",
       alt_target_lang: "ja",

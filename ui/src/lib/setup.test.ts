@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { ariaHotkey, setupState } from "./setup"
-import type { Snapshot } from "./types"
+import type { SessionConfig, Snapshot } from "./types"
 
 describe("ariaHotkey", () => {
   it("names the keys as aria-keyshortcuts does", () => {
@@ -20,6 +20,7 @@ describe("setupState", () => {
       ...rest,
       settings: {
         selection: { asr: "asr-1", translator: "tr-1", vad: "vad-1" },
+        session: { translate: true },
         asr_backend: "local",
         translator_backend: "local",
         ...settingsOverride,
@@ -40,5 +41,11 @@ describe("setupState", () => {
     const res = setupState(s)
     expect(res.cloudMissing).toBe(false)
     expect(res.ready).toBe(true)
+  })
+
+  it.each(["local", "cloud"] as const)("needs no translator with translation off, %s", (translator_backend) => {
+    const ready = (translate: boolean) =>
+      setupState(snap({ downloaded: ["vad-1", "asr-1"], settings: { translator_backend, session: { translate } as SessionConfig } })).ready
+    expect([ready(true), ready(false)]).toEqual([false, true])
   })
 })

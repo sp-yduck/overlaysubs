@@ -24,7 +24,7 @@ const baseSnapshot = (): Snapshot => ({
     tier: "high",
     selection: { asr: "whisper-large-v3-turbo", translator: "plamo-3-translate-8b-q4_k_m", vad: "silero-vad-v6.2.0" },
     source: { kind: "system", device: null },
-    session: { source_lang: null, target_lang: "en", alt_target_lang: "ja", form: null, use_context: false, glossary: [], topic: "" },
+    session: { translate: true, source_lang: null, target_lang: "en", alt_target_lang: "ja", form: null, use_context: false, glossary: [], topic: "" },
     asr_device: "auto",
     translator_device: "auto",
     asr_backend: "local",
@@ -315,4 +315,15 @@ it("counts every file of a sherpa-onnx model and shows that it runs on the CPU",
   // The cloud replaces the model, so its size no longer counts as missing
   await click(cloudRadio("Speech recognition"))
   expect(container.textContent).toContain("Local models to download: 1")
+})
+
+it("with translation off, asks for no translator and claims no text is sent", async () => {
+  const initial = baseSnapshot()
+  initial.settings.session.translate = false
+  initial.settings.translator_backend = "cloud"
+  initial.downloaded = ["whisper-large-v3-turbo", "silero-vad-v6.2.0"]
+  await renderPage(initial)
+  expect(container.textContent).toContain("TranslationOff")
+  expect(container.textContent).not.toContain("Setup needed")
+  expect(container.textContent).not.toContain("sends recognized text")
 })

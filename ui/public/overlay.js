@@ -17,7 +17,7 @@ document.body.classList.toggle("source", !tauri);
 
 let cfg = overlayConfig();
 let uiLang = "en";
-let session = null; // the target languages, to tag each translation with its language
+let session = null; // the target languages, to tag each translation with its language, and whether translation is on
 // Set while the appearance settings are open, so changes can be checked with translation stopped.
 let preview = false;
 // Pinned to a screen edge: the desktop reserves a strip for this window, so it is a bar, not a
@@ -104,28 +104,36 @@ function setDocked(edge) {
   }
 }
 
+/** A caption's main text: its translation or, when translation was off (null), what was said. */
+const mainText = (c) => c.translation ?? c.source;
+
 /** ` lang="…"` for a language code; anything else is dropped rather than written into the markup. */
 const langAttr = (code) => (code && /^[A-Za-z0-9-]+$/.test(code) ? ` lang="${code}"` : "");
 
 const captionHtml = (c) => {
   // Speaker colors: the caption takes the color of its slot; the session hands out free slots.
   const spk = c.color == null ? null : SPEAKER_COLORS[c.color % SPEAKER_COLORS.length];
-  const trLang = c.trLang ?? (c.lang && session ? translationLang(c.lang, session) : null);
+  const translated = c.translation != null;
+  const mainLang = !translated ? c.lang : c.trLang ?? (c.lang && session ? translationLang(c.lang, session) : null);
   const attrs = (spk ? ` style="--spk: ${spk}"` : "") + (c.id == null ? "" : ` data-id="${c.id}"`);
-  return `<div class="cap ${c.stage}${spk ? " spk" : ""}"${attrs}>${cfg.showSource ? `<span class="src"${langAttr(c.lang)}>${esc(c.source)}</span>` : ""}<span class="tr"${langAttr(trLang)}>${esc(c.translation)}</span></div>`;
+  return `<div class="cap ${c.stage}${spk ? " spk" : ""}"${attrs}>${cfg.showSource && translated ? `<span class="src"${langAttr(c.lang)}>${esc(c.source)}</span>` : ""}<span class="tr"${langAttr(mainLang)}>${esc(mainText(c))}</span></div>`;
 };
 
 /** Two sample captions so the "lines" setting is previewed too (real captions take priority). */
 function previewHtml(lines = cfg.lines) {
   return [1, 2]
-    .map((n) => ({ stage: "final", lang: t("preview_src_lang"), trLang: uiLang, source: t(`preview_src_${n}`), translation: t(`preview_tr_${n}`) }))
+    .map((n) =>
+      session?.translate === false
+        ? { stage: "final", lang: uiLang, source: t(`preview_tr_${n}`), translation: null }
+        : { stage: "final", lang: t("preview_src_lang"), trLang: uiLang, source: t(`preview_src_${n}`), translation: t(`preview_tr_${n}`) },
+    )
     .slice(-lines)
     .map(captionHtml)
     .join("");
 }
 
-/** Captions with a readable translation, in arrival order. */
-const readable = () => [...caps.values()].filter((c) => hasWords(c.translation));
+/** Captions with readable text, in arrival order. */
+const readable = () => [...caps.values()].filter((c) => hasWords(mainText(c)));
 
 function draw() {
   const now = Date.now();
@@ -150,7 +158,7 @@ function draw() {
   // whatever the line count for the floating overlay.
   const lines = docked ? DOCK_LINES : cfg.lines;
   const shown = frozen
-    ? frozen.map((id) => caps.get(id)).filter((c) => c && hasWords(c.translation))
+    ? frozen.map((id) => caps.get(id)).filter((c) => c && hasWords(mainText(c)))
     : entries.slice(-lines);
   const html = shown.length ? shown.map((c) => captionHtml(c)).join("") : preview ? previewHtml(lines) : "";
   if (html !== lastHtml) {
@@ -266,7 +274,7 @@ linesEl.addEventListener("scroll", () => {
  * that is shorter than the draft. Otherwise the new caption replaces it.
  */
 function merge(prev, next) {
-  if (!prev || !hasWords(prev.translation)) return next;
+  if (next.translation == null || !hasWords(prev?.translation)) return next;
   const keep = !hasWords(next.translation) || (next.stage === "streaming" && next.translation.length < prev.translation.length);
   return keep ? { ...next, translation: prev.translation } : next;
 }

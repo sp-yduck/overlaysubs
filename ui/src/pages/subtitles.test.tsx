@@ -16,7 +16,7 @@ const snapshot = {
     tier: null,
     selection: null,
     source: { kind: "system", device: null },
-    session: { source_lang: null, target_lang: "en", alt_target_lang: "ja", form: null, use_context: false, glossary: [], topic: "" },
+    session: { translate: true, source_lang: null, target_lang: "en", alt_target_lang: "ja", form: null, use_context: false, glossary: [], topic: "" },
     asr_device: "auto",
     translator_device: "auto",
     hotkey: "Ctrl+Shift+T",

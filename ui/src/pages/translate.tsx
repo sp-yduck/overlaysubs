@@ -29,14 +29,15 @@ export function TranslatePage() {
   const { i18n, snapshot, commit, history, apps, refreshApps, toast } = useStore()
   const { t } = i18n
   const s = snapshot.settings
-  const { ready } = setupState(snapshot)
+  const { ready, translating } = setupState(snapshot)
+  const { translate } = s.session
   const macSystem = s.source.kind === "system" && snapshot.platform === "macos"
 
   // The lists offer what the chosen models handle (`langs` in models.json): the spoken language must suit both, a
-  // target the translation model. A stage that runs in the cloud sets no limit. A setting outside the limits stays
-  // listed, and a note below the languages names the model that does not handle it.
+  // target the translation model. A stage that runs in the cloud sets no limit, nor does translation that is off. A
+  // setting outside the limits stays listed, and a note below the languages names the model that does not handle it.
   const asr = s.selection && s.asr_backend !== "cloud" ? modelById(snapshot, s.selection.asr) : undefined
-  const translator = s.selection && s.translator_backend !== "cloud" ? modelById(snapshot, s.selection.translator) : undefined
+  const translator = translate && s.selection && s.translator_backend !== "cloud" ? modelById(snapshot, s.selection.translator) : undefined
   const handles = (m: ModelDef | undefined, code: string) => !m?.langs?.length || m.langs.includes(code.startsWith("zh-") ? "zh" : code)
   // Next to its own name, each language has its name in the UI language, which the ones below the common ones are sorted
   // by. Chromium has none for Bashkir, Tibetan and Waray.
@@ -74,6 +75,7 @@ export function TranslatePage() {
 
   const sourceNote =
     s.source.kind === "app" ? t("app_audio_note") : macSystem ? t("system_audio_note") : undefined
+  const translateNote = !translate ? t("translate_off_note") : snapshot.running_without_translator ? t("needs_restart") : null
   const formLabel = s.session.form ? t(s.session.form) : t("form_default")
   const tuningSummary = [
     formLabel,
@@ -92,7 +94,7 @@ export function TranslatePage() {
           snapshot.running ? (
             <Badge variant="outline" className="gap-1.5 font-normal text-live">
               <span className="size-1.5 animate-pulse rounded-full bg-live" />
-              {t("live")}
+              {t(translating ? "live" : "live_transcribing")}
             </Badge>
           ) : ready ? (
             <Badge variant="secondary" className="font-normal text-muted-foreground">
@@ -199,15 +201,27 @@ export function TranslatePage() {
           </div>
 
           <div className="border-t border-border/60 px-5 py-5 sm:border-t-0">
-            <p className="text-[12px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
-              {t("tgt_lang")}
-            </p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[12px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
+                {t("translator")}
+              </p>
+              <Toggle
+                ariaLabel={t("translator")}
+                checked={translate}
+                onChange={(v) => void commit((d) => (d.session.translate = v))}
+              />
+            </div>
+            {translateNote && (
+              <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground/80">{translateNote}</p>
+            )}
+            <p className="mt-3 text-[12px] text-muted-foreground">{t("tgt_lang")}</p>
             <InlineSelect
               ariaLabel={t("tgt_lang")}
               value={s.session.target_lang}
               onChange={(v) => void commit((d) => (d.session.target_lang = v))}
               options={offer(TARGET_ONLY_LANGS, [translator], s.session.target_lang)}
-              className="mt-2.5 h-10 w-full max-w-none justify-between px-3 text-[15px] font-semibold"
+              disabled={!translate}
+              className="mt-1 h-10 w-full max-w-none justify-between px-3 text-[15px] font-semibold"
             />
             <div className="mt-4">
               <p className="text-[12px] text-muted-foreground">{t("alt_lang")}</p>
@@ -216,6 +230,7 @@ export function TranslatePage() {
                 value={s.session.alt_target_lang}
                 onChange={(v) => void commit((d) => (d.session.alt_target_lang = v))}
                 options={offer(TARGET_ONLY_LANGS, [translator], s.session.alt_target_lang)}
+                disabled={!translate}
                 className="mt-1 w-full max-w-none"
               />
             </div>
@@ -228,7 +243,7 @@ export function TranslatePage() {
           </p>
         )}
         {/* sherpa-onnx names no language, so with several to choose from only the user can say which. */}
-        {asr?.engine?.type === "sherpa" && !spoken && (
+        {translate && asr?.engine?.type === "sherpa" && !spoken && (
           <p className="border-t border-border/60 px-5 py-2.5 text-[12px] text-muted-foreground">
             {fill(t("asr_auto_note"), { model: asr.label })}
           </p>
@@ -378,9 +393,7 @@ function GlossarySetting({ value, onCommit }: { value: string; onCommit: (v: str
 }
 
 function RecentSubtitles({ entries }: { entries: Entry[] }) {
-  const { i18n, snapshot } = useStore()
-  const { t } = i18n
-  const session = snapshot.settings.session
+  const { t } = useStore().i18n
   if (!entries.length) {
     return (
       <Empty className="border border-dashed border-border/80 bg-card/40 py-10">
@@ -402,15 +415,7 @@ function RecentSubtitles({ entries }: { entries: Entry[] }) {
             <span className="w-9 shrink-0 pt-0.5 font-mono text-[12px] tabular-nums text-muted-foreground/70">
               {clock(e.start_ms)}
             </span>
-            <div className="min-w-0">
-              <p lang={e.lang || undefined} className="text-[12.5px] leading-snug text-muted-foreground">
-                {e.source}
-              </p>
-              <p lang={translationLang(e.lang, session)} className="mt-0.5 text-[13.5px] leading-snug">
-                <SpeakerMark speaker={e.speaker} />
-                {e.translation}
-              </p>
-            </div>
+            <EntryText entry={e} />
           </li>
         ))}
       </ol>
@@ -418,8 +423,28 @@ function RecentSubtitles({ entries }: { entries: Entry[] }) {
   )
 }
 
+/** What was said and its translation; what was said alone when translation was off. */
+export function EntryText({ entry: e }: { entry: Entry }) {
+  const { session } = useStore().snapshot.settings
+  const said = e.lang || undefined
+  const translated = e.translation != null
+  return (
+    <div className="min-w-0">
+      {translated && (
+        <p lang={said} className="mb-0.5 text-[12.5px] leading-snug text-muted-foreground">
+          {e.source}
+        </p>
+      )}
+      <p lang={translated ? translationLang(e.lang, session) : said} className="text-[13.5px] leading-snug">
+        <SpeakerMark speaker={e.speaker} />
+        {e.translation ?? e.source}
+      </p>
+    </div>
+  )
+}
+
 /** The speaker as exported text names them ("A", "B", …), on their overlay color. */
-export function SpeakerMark({ speaker }: { speaker?: number }) {
+function SpeakerMark({ speaker }: { speaker?: number }) {
   if (speaker == null) return null
   const round = Math.floor(speaker / 26)
   return (
