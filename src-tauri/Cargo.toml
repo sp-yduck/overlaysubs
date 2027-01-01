@@ -47,7 +47,7 @@ keyring = { version = "3.6.3", default-features = false, features = ["apple-nati
 
 # Per-app capture needs WASAPI process loopback, which cpal does not expose.
 [target.'cfg(windows)'.dependencies]
-wasapi = "0.28"
+wasapi = "0.29"
 # Friendly app names from the executables' version info, and the AppBar API that pins the
 # subtitles to a screen edge (`dock`). The version follows tauri's: `WebviewWindow::hwnd()` hands
 # out its `HWND`, and two `windows` versions in one binary would not be the same type.
